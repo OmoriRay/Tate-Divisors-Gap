@@ -1,0 +1,11 @@
+# v2.0.0 | 2026-12-27
+/[! -~]*/
+/paper/*.log
+/paper/*.aux
+/paper/*.out
+/paper/*.toc
+/paper/*.xdv
+/paper/fonts.conf
+/paper/*.cache-*
+__pycache__/
+*.pyc

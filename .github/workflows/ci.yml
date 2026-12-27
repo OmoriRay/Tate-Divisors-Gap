@@ -1,0 +1,26 @@
+# v2.0.0 | 2026-12-27 | omoriray
+name: Preprint checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install the manuscript compiler
+        run: |
+          archive=tectonic-0.17.0-x86_64-unknown-linux-gnu.tar.gz
+          url=https://github.com/tectonic-typesetting/tectonic/releases/download/tectonic%400.17.0
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 -o "$archive" "$url/$archive"
+          echo "1a715688baf591e650c8aeb160ae934e181685eecbb38b317de30b269ac5d606  $archive" | sha256sum --check
+          tar -xzf "$archive" tectonic
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      - run: node .github/check.mjs

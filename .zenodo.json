@@ -1,0 +1,25 @@
+{
+  "title": "Divisor products, additive transfers and integral descent",
+  "upload_type": "publication",
+  "publication_type": "preprint",
+  "version": "2.0.0",
+  "publication_date": "2026-12-27",
+  "creators": [
+    {
+      "name": "omoriray"
+    }
+  ],
+  "description": "Theorem A determines the integral lattice of transferred divisor products, including iteration. In degree d on d variables, for every d >= 5 the maximum index is 2^A_d 3^C_d, attained precisely by the symmetric groups moving three letters. A_d and C_d count weak compositions of d into d parts with a prescribed pair and triple of equal positive entries, respectively. The normalized base-two logarithm tends to 1/12 + log2(3)/56. The second largest score in the independent limit model is 1/9. The same maximum holds for the geometric Chow index on products of Weil restrictions of projective d-space with d geometric factors over varying finitely generated fields. Theorem B identifies the torsion in the integral divisor cokernel. Theorem C bounds the Brauer restriction kernel under flat Lefschetz hypotheses. Theorem D computes the cyclic descent kernel over finite fields and the associated integral lattice index. omoriray is the sole responsible author. OpenAI and Gemini assisted with mathematical research, preparation of the text, internal auditing and computational verification. The disclosure appears in Section 1.1.",
+  "keywords": [
+    "divisor products",
+    "additive transfer",
+    "permutation groups",
+    "Chow groups",
+    "integral descent",
+    "Brauer group",
+    "MSC 2020 14C17",
+    "MSC 2020 14C25",
+    "MSC 2020 14F22",
+    "MSC 2020 14G15"
+  ]
+}
