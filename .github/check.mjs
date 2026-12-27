@@ -5,8 +5,8 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 process.chdir(fileURLToPath(new URL('../', import.meta.url)));
-const version = '2.0.0';
-const date = '2026-12-27';
+const version = '3.0.0';
+const date = '2026-12-28';
 const author = 'omoriray';
 const read = path => readFileSync(path, 'utf8');
 function inspect(path) {
@@ -35,7 +35,7 @@ for (const source of [main, cff, read('.zenodo.json'), readme, ci]) {
 }
 assert.deepEqual(main.match(/\\author(?:\[[^\]]*\])?\s*\{[^}]*\}/g), ['\\author{omoriray}']);
 assert.deepEqual(main.match(/pdfauthor\s*=\s*\{[^}]*\}/g), ['pdfauthor={omoriray}']);
-assert.ok(main.includes('\\date{December 27, 2026 (v' + version + ')}'));
+assert.ok(main.includes('\\date{December 28, 2026 (v' + version + ')}'));
 assert.ok(main.includes('pdftitle={' + metadata.title + '}'));
 assert.match(main, /\\usepackage\[[^\]]*\bhypertexnames=false\b[^\]]*\]\{hyperref\}/);
 assert.ok(main.includes('\\tableofcontents'));
@@ -47,7 +47,7 @@ assert.ok(main.includes('scripts/verify\\_certificates.py'));
 assert.deepEqual(keys(main, /\\begin\{theorem\}\[[^\]]+\]\\label\{th:([A-Z])\}/g), [...'ABCD']);
 assert.equal(main.match(/\\begin\{theorem\}/g).length, 4);
 assert.equal(main.match(/\\section\{/g).length, 13);
-assert.doesNotMatch(readdirSync('paper').join('\n'), /fonts\.conf|\.cache-\d+|\.aux$|\.toc$|\.xdv$/m);
+assert.doesNotMatch(readdirSync('paper').join('\n'), /fonts\.conf|\.cache-\d+|\.(?:aux|toc|out|log|xdv)$/m);
 assert.ok(read('scripts/verify_certificates.py').includes('v' + version + ' (' + date + ')'));
 
 function keys(source, pattern) {
@@ -75,12 +75,18 @@ assert.ok(cff.includes('version: "' + version + '"') && cff.includes('date-relea
 assert.deepEqual([...cff.matchAll(/^\s*title: "(.+)"$/gm)].map(m => m[1]), [metadata.title, metadata.title]);
 assert.deepEqual(keys(cff, /^\s*- name: (.+)$/gm), ['"omoriray"', '"omoriray"']);
 assert.doesNotMatch(cff, /OpenAI|Gemini/);
-assert.ok(cff.includes('notes: "Preprint v' + version + ', December 27, 2026."'));
+assert.ok(cff.includes('notes: "Preprint v' + version + ', December 28, 2026."'));
 assert.ok(metadata.description.startsWith(cff.match(/^abstract: "(.+)"$/m)[1]));
 assert.ok(readme.split(/\r?\n/)[0] === '# ' + metadata.title);
 assert.match(readme, /^\*\*Sole responsible author\*\* omoriray\r?$/m);
 assert.doesNotMatch(readme.split('**Methodology and AI Assistance Disclosure**')[0], /OpenAI|Gemini/);
 assert.ok(readme.includes('python -B scripts/verify_certificates.py'));
+for (const token of ["M'_d=2^{A_d+B_d^*}", '24309', '537824', '972d^2']) {
+  for (const source of [main, readme]) assert.ok(source.includes(token), 'Missing result ' + token);
+}
+for (const token of ['A[m]', 'F_q(t)', 'degree six']) {
+  for (const source of [readme, metadata.description]) assert.ok(source.includes(token), 'Missing ' + token);
+}
 for (const source of [readme, ci]) {
   for (const token of ['v' + version, date, author]) assert.ok(source.includes(token), 'Missing ' + token);
 }
@@ -89,4 +95,4 @@ for (const letter of 'ABCD') {
 }
 execFileSync('python', ['-B', 'scripts/check_pdfs.py'], { stdio: 'inherit' });
 execFileSync('python', ['-B', 'scripts/verify_certificates.py'], { stdio: 'inherit' });
-console.log('PASS v2.0.0 ASCII, sole author, identical editions, Theorems A-D, citations, PDFs, logs and metadata');
+console.log('PASS v3.0.0 ASCII, sole author, identical editions, Theorems A-D, citations, PDFs, logs and metadata');

@@ -11,7 +11,9 @@ import zlib
 
 ROOT = Path(__file__).resolve().parents[1]
 PAPER = ROOT / "paper"
-PAGES = 29
+PAGES = 32
+RELEASE_EPOCH = "1798416000"  # 2026-12-28 00:00 UTC
+TRAILER_ID = re.compile(rb"/ID\[<[a-f0-9]{32}><[a-f0-9]{32}>\]")
 PROBLEMS = re.compile(r"warning:|fatal error|missing character:|multiply defined|rerun to get|duplicate ignored|(?:LaTeX|Package \S+|Class \S+) Warning|Overfull|Underfull|already defined|duplicate (?:anchor|destination)|undefined (?:references|citations)|^!|\berror:|destination with the same identifier", re.I)
 EDITIONS = ("main", "tlms-submission")
 AUTHOR = "omoriray"
@@ -94,20 +96,20 @@ def extract(path):
         texts.append("".join(text))
         assert len(texts[-1]) > 300 and "??" not in texts[-1], page
     assert AUTHOR.upper() + "Abstract." in texts[0]
-    assert "December27,2026(v2.0.0)" in texts[0]
+    assert "December28,2026(v3.0.0)" in texts[0]
     assert re.findall(r"Theorem([A-Z])\([A-Z]", "".join(texts)) == list("ABCD")
     assert "References" in texts[-1] and "[13]" in texts[-1] and len(texts[-1]) > 1200
     return texts, commands, targets, links, uris, title
 
 
-def check(name, build):
+def compile_edition(name):
     # Use inherited workspace permissions on Windows (Python 3.13 mkdtemp sets 0700).
     folder = ROOT / (".build-" + uuid4().hex)
     folder.mkdir()
     try:
         tex = name + ".tex"
         shutil.copyfile(PAPER / tex, folder / tex)
-        env = os.environ.copy()
+        env = dict(os.environ, SOURCE_DATE_EPOCH=RELEASE_EPOCH)
         cmd = ["tectonic", "--keep-logs"]
         if os.name == "nt":
             (folder / "fonts.conf").write_text(
@@ -123,16 +125,14 @@ def check(name, build):
             print(log.read_text("utf8"), file=sys.stderr)
             result.check_returncode()
         tex_log = (folder / (name + ".log")).read_text("ascii")
-        assert f"({PAGES} pages," in tex_log
         for line in (tex_log + "\n" + log.read_text("utf8")).splitlines():
             assert not PROBLEMS.search(line), line
+        assert f"({PAGES} pages," in tex_log
         pdf = name + ".pdf"
         fresh = extract(folder / pdf)
-        if build:
-            shutil.copyfile(folder / pdf, PAPER / pdf)
-        assert extract(PAPER / pdf) == fresh, "Stale or inconsistent PDF: " + pdf
-        print(f"PASS {pdf}: {PAGES} pages, {len(fresh[2])} destinations, "
-              f"{len(fresh[3])} internal links/bookmarks, text and page commands match rebuild")
+        print(f"PASS Tectonic {pdf}: {PAGES} pages, {len(fresh[2])} destinations, "
+              f"{len(fresh[3])} internal links/bookmarks, clean logs")
+        return (folder / pdf).read_bytes(), fresh
     finally:
         for item in folder.iterdir():
             item.unlink()
@@ -145,5 +145,18 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--build", action="store_true", help="replace PDFs after log and PDF checks")
     options = parser.parse_args()
-    for edition in EDITIONS:
-        check(edition, options.build)
+    # xdvipdfmx includes the job name in the trailer ID. Check both builds
+    # before distributing a single verified byte stream under both names.
+    builds = [compile_edition(name) for name in EDITIONS]
+    canonical, layout = builds[0]
+    for data, fresh in builds:
+        assert layout == fresh, "Different edition layouts or links"
+        assert len(TRAILER_ID.findall(data)) == 1
+        assert TRAILER_ID.sub(b"", data) == TRAILER_ID.sub(b"", canonical)
+    paths = [PAPER / (name + ".pdf") for name in EDITIONS]
+    for path in paths:
+        if options.build:
+            path.write_bytes(canonical)
+        assert extract(path) == layout, f"Stale or inconsistent PDF: {path}"
+    assert paths[0].read_bytes() == paths[1].read_bytes()
+    print("PASS both PDFs match independent rebuilds and are byte-identical")

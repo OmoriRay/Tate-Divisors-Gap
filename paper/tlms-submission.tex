@@ -5,8 +5,8 @@
 \hypersetup{pdftitle={Divisor products, additive transfers and integral descent},
   pdfauthor={omoriray}}
 \setlength{\emergencystretch}{2em}
-\setlength{\textwidth}{5.9in}
-\setlength{\textheight}{8.97in}
+\setlength{\textwidth}{6.08in}
+\setlength{\textheight}{9.12in}
 \calclayout
 \raggedbottom
 \clubpenalty=10000
@@ -39,7 +39,7 @@
 \title[Divisor products and integral descent]{Divisor products, additive transfers\\
 and integral descent}
 \author{omoriray}
-\date{December 27, 2026 (v2.0.0)}
+\date{December 28, 2026 (v3.0.0)}
 \subjclass[2020]{Primary 14C17; Secondary 14C25, 14F22, 14G15}
 \keywords{Divisor products, additive transfer, permutation groups, integral descent, Brauer group}
 \begin{document}
@@ -48,35 +48,36 @@ In degree $d$ on $d$ variables, how large can the index of
 transferred divisor products in the invariant lattice be?
 For every $d\ge5$ the maximum is $2^A3^C$, where $A$ and $C$
 count weak compositions of $d$ into $d$ parts with a prescribed
-pair and triple of equal positive entries, respectively. Precisely the symmetric groups
-moving three letters attain it. The base-two logarithm divided by
-$\binom{2d-1}{d}$ tends to $1/12+(\log_2 3)/56$. We compute the
-first correction and the second largest score in the independent
-limit model. A stabilizer formula gives the entire transfer lattice
-in every degree, even under iteration. On products of Weil
-restrictions of projective spaces it yields the exact geometric
-Chow index. We also identify the torsion in the integral divisor
-cokernel and realize every finite abelian Picard obstruction over
-each fixed $\F_q(t)$. For restriction to surfaces we bound the
-Brauer kernel under flat Lefschetz hypotheses and compute the
-integral index governing cyclic descent.
+pair and triple of equal positive entries, respectively. Only
+symmetric groups on a triple attain it. Two independent swaps
+give the second largest index, tied only by three such swaps in
+degree six. We compute asymptotic expansions to every order for
+both base-two logarithms divided by $\binom{2d-1}{d}$. The limits are
+$1/12+(\log_2 3)/56$ and $1/9$. A stabilizer formula gives the
+transfer lattice in every degree, even under iteration. For
+products of Weil restrictions of projective spaces we identify
+the integral Chow ring with the geometric invariants and realize
+both extrema over each $\F_q(t)$. Over this same field we realize
+every finite abelian Picard obstruction and compute its change
+under every finite extension of constants. We also determine
+the torsion in the divisor cokernel and study Brauer kernels
+under flat Lefschetz hypotheses and cyclic descent.
 \end{abstract}
 \maketitle
 \tableofcontents
+\newpage
 
 \section{Divisor products and the sharp maximum}
 
 \subsection{Methodology and AI Assistance Disclosure}
 % BEGIN_DISCLOSURE
 omoriray directed the project and is solely responsible for this paper.
-OpenAI and Gemini assisted with mathematical research, preparation
-of the text, internal auditing and computational verification.
-OpenAI Codex prepared the English text from the project proofs and
-internal referee reports, incorporated corrections and ran the
-verification programs. The section on data and code availability
-describes the checks. The programs accompany the preprint in the
-\texttt{scripts} directory. Internal review and finite computations
-do not constitute external peer review.
+OpenAI and Gemini assisted with mathematical research, writing,
+internal review and computation. OpenAI Codex assisted with the
+proofs and English text of this revision, expanded the verification
+programs and ran the checks. The final section on data and code
+distinguishes the finite tests from the arguments for all degrees.
+These checks and internal reviews do not constitute external peer review.
 % END_DISCLOSURE
 
 \subsection{The index problem}
@@ -122,7 +123,7 @@ Thus $b_m$ counts the different permutations of the support induced
 by elements fixing $m$. In particular $b_1=1$.
 
 For an action $H\le\mathfrak S_r$ write $Q_j(H)$ for
-$(R^j)^H/L_H^j$ in the polynomial ring ($J=0$). Set
+$(R^j)^H/L_H^j$ in the polynomial ring ($J=0$). For $d\ge1$ put
 \[
  M_d=\max_{H\le\mathfrak S_d}|Q_d(H)|,\quad
  N_d=\binom{2d-1}{d},\quad \lambda=\log_2 3.
@@ -133,35 +134,50 @@ Define
 \[
  c(H)=\mathbb E\left[\frac{|H_m|}{|H|}\log_2 b_m\right].
 \]
-Adjoining fixed letters leaves $c(H)$ unchanged. For $d\ge3$ put
+Adjoining fixed letters leaves $c(H)$ unchanged. Let $M'_d$ denote
+the second largest distinct order in the definition of $M_d$ for
+$d\ge5$. We use the following counts when the indicated letters fit.
 \[
- A_d=[z^d]\frac{z^2}{(1-z^2)(1-z)^{d-2}},\qquad
- C_d=[z^d]\frac{z^3}{(1-z^3)(1-z)^{d-3}}.
+ \begin{aligned}
+ A_d&=[z^d]\frac{z^2}{(1-z^2)(1-z)^{d-2}},&
+ C_d&=[z^d]\frac{z^3}{(1-z^3)(1-z)^{d-3}},\\
+ B_d^*&=[z^d]\frac{z^2}{(1-z^2)^2(1-z)^{d-4}}.
+ \end{aligned}
 \]
+Here $B_d^*$ counts compositions with a specified positive equal
+pair and a second disjoint equal pair, possibly zero.
 
 \begin{theorem}[Transfer lattice and sharp maximum]\label{th:A}
-\textup{(i) Exact maximum.}
+\textup{(i) Two largest indices.} For every $d\ge5$,
 \[
- \boxed{M_d=2^{A_d}3^{C_d}}\qquad(d\ge5).
+ \boxed{M_d=2^{A_d}3^{C_d},\qquad M'_d=2^{A_d+B_d^*}} .
 \]
-The maximizing subgroups are precisely the $\binom d3$ conjugates
-of $\mathfrak S_3$ acting on one triple and fixing its complement.
-The threshold is sharp. In degree four the triple gives $48$
-whereas $\mathfrak S_4$ gives $96$.
+Exactly the $\binom d3$ symmetric groups acting on a triple and
+fixing its complement maximize the index. The second value is
+attained by the $3\binom d4$ groups generated by two disjoint
+transpositions, and only by these except in degree six. In that
+degree the $15$ groups generated by three disjoint transpositions
+also attain it. The threshold for the maximum is sharp. In degree
+four a triple gives $48$ whereas $\mathfrak S_4$ gives $96$.
 
-\textup{(ii) Limit and first correction.}
-Over all finite permutation actions,
+\textup{(ii) Limits and expansions.} Both normalized logarithms have
+expansions to every order in $1/d$. In particular,
 \[
- c=\max_H c(H)=\frac1{12}+\frac{\lambda}{56},\qquad
+ \begin{aligned}
  \frac{\log_2 M_d}{N_d}
- =c+\frac1d\left(\frac{17}{216}+\frac{69\lambda}{2744}\right)
- +o(d^{-1}).
+ &=c+\frac1d\left(\frac{17}{216}+\frac{69\lambda}{2744}\right)
+ +\frac1{d^2}\left(\frac{115}{1296}+\frac{24309\lambda}{537824}\right)
+ +O(d^{-3}),\\
+ \frac{\log_2 M'_d}{N_d}
+ &=\frac19+\frac5{54d}+\frac{77}{972d^2}+O(d^{-3}),
+ \qquad c=\frac1{12}+\frac{\lambda}{56}.
+ \end{aligned}
 \]
-Up to relabelling and deletion of fixed letters, only the natural
-action of $\mathfrak S_3$ attains $c$. In the independent limit
-model the second largest value is $1/9$, attained exactly by
-$\mathfrak S_2^2$ and $\mathfrak S_2^3$ acting by independent
-swaps on disjoint pairs, with the same convention on fixed letters.
+Among all finite permutation actions the two largest distinct
+values of $c(H)$ are $c$ and $1/9$. Up to relabelling and deletion
+of fixed letters, only the natural action of $\mathfrak S_3$ attains
+$c$. Exactly two or three independent swaps of disjoint pairs
+attain $1/9$.
 
 \textup{(iii) Integral lattice in every degree $d\ge0$.}
 For any choice $\mathcal D$ of representatives of
@@ -184,7 +200,7 @@ iterations of restriction, conjugation, additive transfer and ring
 operations starting with integers and invariant linear forms at
 every subgroup.
 
-In particular stable monomial ideals cannot raise $M_d$. For
+On $d$ original letters stable monomial ideals cannot raise $M_d$. For
 $d\ge5$ equality holds precisely when the permutation
 image on the original letters is a maximizing subgroup and
 every degree-$d$ monomial with $b_m>1$ survives.
@@ -197,7 +213,9 @@ orbit size then converts the logarithm of the index into an
 expectation. We estimate it by averaging over cycles of individual
 permutations. Section~\ref{sec:groups} treats large orbits by a
 fixed point count and small orbits by an integer inequality.
-Transpositions determine all equality cases. The passage from
+When two disjoint transpositions occur, we bound each coset of
+the group they generate. This separates the second value from
+all smaller indices. The passage from
 independent coordinates to a fixed total in
 Section~\ref{sec:conditioning} needs a strict improvement for
 two and three disjoint pairs. Marking one positive pair supplies
@@ -208,8 +226,8 @@ Proposition~\ref{prop:slots} allows Schubert labels on the factors.
 In the curve degree the multiplier simplifies to a point stabilizer
 order for the faithful permutation image (Section~\ref{sec:curve}).
 Proposition~\ref{prop:geometric} gives the cycle interpretation.
-Corollary~\ref{cor:chowmax} realizes $M_d$ on products of Weil
-restrictions of $\PP^d$ over varying finitely generated fields.
+Corollary~\ref{cor:chowmax} realizes both extremal indices on products
+of Weil restrictions of $\PP^d$ over each fixed $\F_q(t)$.
 Section~\ref{sec:examples} separates the index from a discriminant.
 
 A second question occurs one degree at a time even without
@@ -220,7 +238,9 @@ for all torsion, whether or not the rational cycle map is onto.
 Theorem~\ref{th:multi} in Section~\ref{sec:forms} realizes arbitrary finite
 abelian obstructions over a single rational function field
 $\F_q(t)$ with $q$ fixed. A cyclic extension of constants of
-degree equal to the exponent suffices and is minimal.
+degree equal to the exponent suffices and is minimal. Extension
+of the constants by degree $m$ kills exactly the $m$-torsion in
+the constructed obstruction over $\F_q(t)$.
 
 Finally, a comparison with a surface may be injective only after
 extending the constants. Theorems~\ref{th:C} and~\ref{th:D} separate
@@ -358,7 +378,7 @@ Truncating to finitely many tuples proves $B_d(H)\to c(H)$
 since the integrand is bounded by $\log|H|$. To maximize over
 varying actions we need a uniform comparison.
 
-In either model let
+We now use $r$ for a probability. In either model let
 \[
  p=\Pr(m_1=m_2>0),\qquad q=\Pr(m_1=m_2=m_3>0),\qquad L=4p/3.
 \]
@@ -375,7 +395,14 @@ coordinates gives $N_dp=A_d$, $N_dq=C_d$. Equivalently,
  F_{\mathfrak S_3}(z)=
  \frac{z^2}{(1-z^2)(1-z)}+\lambda\frac{z^3}{1-z^3}
 \]
-on three letters. We will show that this action alone exceeds $L$.
+on three letters. For four specified letters set
+\[
+ r=\Pr(m_1=m_2>0,\ m_3=m_4),\qquad U=p+r.
+\]
+Thus $r=B_d^*/N_d$ in degree $d$ and $r=p/3$ in the independent
+model. Here and below extra independent letters can be adjoined
+in that model. We will show that only the triple exceeds $U$.
+The auxiliary bound $L=4p/3$ coincides with $U$ in the limit.
 
 \subsection{Cycle estimates}
 List the nontrivial cycle lengths of $h$ as $\tau=(\ell_1,\ldots,\ell_b)$
@@ -393,7 +420,9 @@ identity, $W(2)=V(2)=2p=3L/2$, and $W(3)=3\lambda q$.
 In the independent model and in every degree $d\ge5$ the
 following estimates hold whenever the type fits on the letters.
 \begin{itemize}
-\item $p\ge1/12$ and $\lambda q>p/3$.
+\item $p\ge1/12$, $\lambda q>p/3$ and $W(3)<7L/8$.
+\item $U\le L$, strictly in finite degree. Also $U>9L/10$,
+and $U>49L/50$ in the independent model and in degrees $d\ge8$.
 \item For $u\ge3$, $W\le L$, with equality only for $(2,2)$ in the independent model.
 \item For $u\ge4$ other than $(2,2)$, $W\le L/2$, with equality only for
 $(2,2,2)$ in the independent model. Omit this half-bound for
@@ -439,7 +468,7 @@ W_\infty &3\lambda/56&1/9&8/(16\cdot15)&(1/2+3\lambda/8)/21&
  \le15/(32\cdot31).
 \end{array}
 \]
-The first entry is below $1/9$ and the last three are below $1/18$. For
+The first entry is below $7/72$ and the last three are below $1/18$. For
 $u\ge8$, $u^2 3^{-u/2}/4$ decreases from $16/81<15/72$, since
 $9^4<3\cdot8^4$. For $u=7$ there is an odd cycle of length at least three,
 for which $2^\ell-1\ge7\cdot3^{(\ell-3)/2}$ by the same growth argument.
@@ -449,7 +478,7 @@ independent estimates.
 
 \section{Maximizing the cycle average}\label{sec:groups}
 We work under Lemma~\ref{lem:cycles} throughout this section.
-The aim is to bound $B(H)$ by $L$ unless $H$ acts as the full
+The aim is to bound $B(H)$ by $U$ unless $H$ acts as the full
 symmetric group on one triple and fixes all other letters.
 
 \subsection{Orbits of size at most seven}
@@ -577,80 +606,102 @@ required inequality is $(n-1)\log(n+1)\le2\log(n!)$. In the product
 $(n!)^2=\prod_{i=1}^n i(n+1-i)$ the two end factors give $n^2\ge n+1$ and
 each interior factor is at least $2(n-1)\ge n+1$. Hence
 \[
- \beta_n f_n(n-1)\le\frac{\log(8!)}7\,\frac{57}{128}<1,
+ \beta_n f_n(n-1)\le\frac{\log(8!)}7\,\frac{57}{128}<\frac{49}{50},
 \]
-the last comparison being $(8!)^{57}<2^{896}$. This proves strict exclusion
-of all large orbits.
+the last comparison being $(8!)^{57\cdot50}<2^{896\cdot49}$.
+Thus $B(H)<U$ for all large orbits.
 
-\subsection{Transpositions and equality}
+\subsection{Cosets of two independent swaps}
 
-Assume now that every orbit has size at most seven. Form a graph with one
-edge for each transposition belonging to $H$. Its components give the blocks
-of
+Assume all orbits have size at most seven. We first record that
+\begin{equation}\label{eq:outside}
+ W(\tau)\le U\qquad(\tau\ne(2)),
+\end{equation}
+with equality possible only for $(2,2)$ in the independent model.
+Indeed $W(2,2)=4r$, so the full bound of Lemma~\ref{lem:cycles}
+gives $3r\le p$, strictly in finite degree. Use $W(3)<7L/8$ and
+the half-bound for the other types. For the exceptions $(5)$ in
+degree five and $(2,2,2)$ in degree six,~\eqref{eq:coeff} below
+gives $N_dW\le12,36$, respectively, against $N_dU=16,60$.
+
+Suppose $H$ contains disjoint transpositions $s,t$ and put
+$D=\langle s,t\rangle$. Its four elements have mean
+$(0+2p+2p+4r)/4=U$. Equality in~\eqref{eq:average} for products of
+symmetric groups gives $B(D)=U$. Consider any other coset $xD$.
+If it contains no transposition its mean is strictly smaller by
+\eqref{eq:outside}, since multiplying by $s$ reverses parity.
+Otherwise take $x$ to be a transposition in the coset. It cannot
+equal $s$ or $t$. There are just three possibilities for the other
+three cycle types, according to how many of the two pairs it meets.
 \[
- T=\langle\text{transpositions in }H\rangle
-   =\prod_B\mathfrak S_B\ \trianglelefteq H .
+\begin{array}{c|ccc}
+ \text{Pairs met}&xs&xt&xst\\ \hline
+ 0&(2,2)&(2,2)&(2,2,2)\\
+ 1&(3)&(2,2)&(2,3)\\
+ 2&(3)&(3)&(4)
+\end{array}
 \]
-Indeed conjugation by $H$ preserves the graph, and the edge transpositions
-of any path generate the transposition of its endpoints by successive
-conjugation. Singleton blocks are allowed. Every element outside $T$ moves
-at least three letters, so its $W$ is at most $L$.
+In the middle row we have interchanged $s,t$ if needed. The table
+follows by joining the cycles through the endpoints of $x$,
+counting unused endpoints as singletons.
 
-First compute the mean of $W$ on $T$. Write $t=\sum_B\binom{|B|}{2}$. In
-units of $L$, the identity has deficit one from the bound one, and each
-transposition has excess $1/2$. Every other element has nonnegative deficit.
-For $t\ge2$ it therefore suffices to find $t-2$ distinct
-\emph{nonidentity} elements of deficit at least $1/2$. The identity
-has already been counted. If $t<2$ the bound is already strict.
+In the first row the sum is $2p+8r+W(2,2,2)$. Except in degree
+six it is at most $4U$, since
+\[
+ 4U-(2p+8r+L/2)=4(p/3-r)\ge0 .
+\]
+Equality holds in the independent model and the inequality is
+strict in finite degrees covered by this estimate. In degree six
+the sum times $N_6$ is $92+2\cdot56+36=240=4N_6U$.
+In the middle row $W(3)+W(2,3)<3L/2=2p$, so again the sum is
+strictly below $4U$. In the last row the sum is less than
+$(3/2+2\cdot7/8+1/2)L=15L/4$, sufficient in the independent
+model and for $d\ge8$. For $d=5,6,7$ the table uses~\eqref{eq:coeff} and $\lambda<8/5$.
+\[
+\begin{array}{c|rrrr|r}
+ d&N_d W(2)&N_d q&N_d W(4)&4N_dU&
+ N_d(W(2)+2W(3)+W(4))\ \text{at most}\\ \hline
+ 5&26&3&8&64&314/5\\
+ 6&92&11&24&240&1108/5\\
+ 7&332&39&80&864&3932/5
+\end{array}
+\]
 
-\begin{itemize}
-\item If some block has size $b\ge4$, it supplies $6\binom b4=\binom
-b2(b-2)(b-3)/2\ge\binom b2$ distinct 4-cycles, all of deficit at least
-$1/2$. Multiply a fixed 3-cycle in this block by each transposition in the
-other blocks for $t-\binom b2$ more distinct elements of type $(2,3)$. This
-gives a strict bound.
-\item If the largest block has size three and there is another nonsingleton
-block, multiply either 3-cycle in the chosen triple by any outside
-transposition. There are $2(t-3)\ge t-2$ such elements since $t\ge4$. A
-3-cycle by itself has strictly positive deficit as well.
-\item If all nonsingleton blocks have size two and $t\ge2$, the products of
-two fixed block swaps with any one of the other $t-2$ swaps have type
-$(2,2,2)$. For $t\ge4$ there are additional such products, so the bound is
-strict. For $t=2,3$ equality holds in the independent model by the exact
-values at $(2,2)$ and $(2,2,2)$. In finite degree a double transposition
-already gives strictness, except that when $d=6,t=3$ the half-bound for the
-triple product was omitted. In that case $N_6 W$ at the single, double and
-triple products is respectively $92,56,36$ by~\eqref{eq:coeff} below. Their
-mean including the identity is
-$(3\cdot92+3\cdot56+36)/8=60<4\cdot46/3=N_6L$.
-\end{itemize}
+Thus equality for $H>D$ requires every outside coset to contain
+a transposition disjoint from both pairs. There can be only one
+such coset. Indeed the product of two distinct such transpositions
+is an even nonidentity permutation off the four letters, and its
+coset has no transposition. Consequently the only further equality
+case is the product of three independent swaps, in the independent
+model or in degree six. Conversely those products attain equality
+in~\eqref{eq:average} and in the coset computation.
 
-The remaining nontrivial block pattern is $T=\mathfrak S_3$ with possible
-singleton blocks. Its own mean is $p+\lambda q>L$. If $H=T$ this is the
-exceptional action of score greater than $L$. If $H>T$, the unique triple is $H$-invariant. Removing the
-permutation on that triple by an element of $T$ shows $H=T\times K$ on
-disjoint sets, where $K$ is nontrivial and contains no transposition. Each
-coset outside $T$ has a representative supported off the triple moving at
-least three letters. Its five products with nonidentity elements of $T$ have
-types with $u\ge5$ and at least one 2- or 3-cycle from the triple. A 5-cycle
-is impossible because the product has at least two cycles. In degree six the
-outside permutation must be a 3-cycle, so three pairs are impossible as
-well. The coset mean is thus at most $(1+5/2)L/6=7L/12$. The mean on $T$ is
-at most $(3/4+1/3)L=13L/12$ from $W(2),W(3)$. At least half the elements lie
-outside $T$, so the overall mean is strictly less than $L$.
+\subsection{Groups without two disjoint transpositions}
 
-For all other $T$, the outside bound and~\eqref{eq:average} prove $B(H)\le
-L$, strictly in finite degree. In the independent model equality could
-persist under a proper extension only if $T$ consists of two or three
-independent swaps and \emph{every} outside element is a double
-transposition. To exclude this, take any outside $h$ and one block swap $s$.
-Both $h$ and $hs$ lie outside $T$, yet they have opposite signs and a double
-transposition is even. Conversely~\eqref{eq:average} is exact for the two
-stated products. This proves the assertions about $c(H)$ in
-Theorem~\ref{th:A}(ii).
-In every degree $d\ge5$ we have $B_d(H)<L$ except for the symmetric
-group on one triple fixing its complement,
-subject only to the finite case of Lemma~\ref{lem:cycles}.
+Form the graph of transpositions in $H$. Conjugation preserves
+the graph, and the transpositions along a path generate the swap
+of its endpoints by successive conjugations. Each component is
+therefore complete. In the absence of disjoint swaps there is at
+most one nonsingleton component and its size is two or three.
+If there is at most one transposition, the identity and that
+transposition together have mean $p<U$ when the latter occurs.
+All remaining elements satisfy~\eqref{eq:outside}. With no
+transposition the identity alone ensures strictness.
+
+In the last case the unique triple is $H$-invariant and the
+symmetric group $T$ on it lies in $H$. Removing the action on
+the triple by an element of $T$ shows $H=T\times K$ on disjoint
+sets, with $K$ containing no transposition. The mean on $T$ is
+$p+\lambda q>L$, and is at most $(3/4+1/3)L=13L/12$ by the
+bound on $W(3)$. For $1\ne x\in K$ the five products of $x$
+with nonidentity elements of $T$ move at least five letters.
+Each has at least two cycles of length greater than one. In degree
+six $x$ must be a 3-cycle. Thus neither exception to the half-bound
+applies. The mean on $xT$ is at most $(1+5/2)L/6=7L/12$.
+If $K$ is nontrivial at least half the elements are outside $T$,
+so the overall mean is at most $5L/6<U$. This proves the two
+extrema and their equality cases in both models, subject to the
+finite part of Lemma~\ref{lem:cycles}.
 
 \section{Conditioning on the degree}\label{sec:conditioning}
 \subsection{Exact coefficients}
@@ -675,7 +726,16 @@ upper bounds.
 
 \subsection{Degrees five through ninety-nine}\label{sec:table}
 
-For every $5\le d<100$, $12A_d\ge N_d$ and $(19/12)C_d>A_d/3$. For each
+For every $5\le d<100$ the following tests hold, where $l_d=4A_d/3$.
+\[
+ \begin{aligned}
+ 12A_d&\ge N_d,&(19/12)C_d&>A_d/3,&
+ (24/5)C_d&<7l_d/8,\\
+ A_d+B_d^*&>9l_d/10,&
+ A_d+B_d^*&>49l_d/50\quad(d\ge8).
+ \end{aligned}
+\]
+For each
 partition of $3\le u\le\min(15,d)$ into parts at least two,~\eqref{eq:coeff}
 gives the following exact tests, all satisfied.
 \[
@@ -694,7 +754,8 @@ For each part $\ell$ add entry $j-\ell$ into entry $j$ for increasing
 $j=\ell,\ldots,99$. This multiplies the series by $(1-z^\ell)^{-1}$. Start
 at $d=u$. After reading entries $d-\ell_i$ for~\eqref{eq:coeff}, replace the
 array by its inclusive prefix sums to increase $d$ by one. This multiplies
-by $(1-z)^{-1}$. The same procedure on $(2)$ and $(3)$ gives $A_d,C_d$. For
+by $(1-z)^{-1}$. The same procedure on $(2)$, $(2,2)$ and $(3)$ gives
+$A_d,B_d^*,C_d$. For
 example $(A_6,C_6)=(46,11)$. For $k=1,2,3$ pairs in degree six the
 coefficient of $z^4$ in $(1-z)^{2k-6}(1-z^2)^{-k}$ is $46,14,6$,
 respectively. Multiplication by $2k$ gives the three integer scores used for
@@ -841,8 +902,9 @@ Direct rational substitution, with the partition loop of Section~\ref{sec:table}
  18w<E_u(100)\ \ (u\ge4),\qquad
  9uv<\tfrac{15}8 E_u(100)\ \ (u\ge7).
 \]
-Since $W_d\le R_u w$ and $V_d\le R_u v$, they prove the required strict
-bounds on these types.
+For $(3)$ the stronger test $9w=27/35<(7/8)E_3(100)$
+also holds. Since $W_d\le R_u w$ and $V_d\le R_u v$, these
+give the required strict bounds.
 
 \subsection{Strictness for two and three pairs}
 
@@ -861,6 +923,19 @@ In particular
 \begin{equation}\label{eq:marked}
  \frac{W_d}{R_uW_\infty}=\sum_{j=2,4,\ldots}\omega_{k,j}\frac{J_u(j)}{R_u}.
 \end{equation}
+
+For the lower bound on $U$ take $k=2$. Now $j=2+2(Y_1+Y_2)$
+with independent geometric variables of mean $1/3$ and variance
+$4/9$. Thus $\mathbb E j=10/3$, $\operatorname{Var}(j)=32/9$ and
+$\mathbb E[(j-5)(j-6)]=8$. The loss $1-J_4(j)/R_4$ is at most
+$(j-5)(j-6)/(2(d-5))$. Indeed for $j\ge6$ sum the forward losses
+as for~\eqref{eq:pair}. For $j=2,4$ the backward losses from
+$b+1$ to $b$ are $(5-b)/(2(d-b))$ for $j\le b\le4$.
+Since $W_d(2,2)=4r$, $R_4\ge R_2$ and $p\le R_2/12$,
+\[
+ r\ge\frac{R_4}{36}\left(1-\frac4{d-5}\right),
+ \qquad \frac UL\ge1-\frac1{d-5}\ge\frac{94}{95}>\frac{49}{50}.
+\]
 
 For $j\le d$ write $s_j=(j-u-1)(j-u-2)/4$. From the maximum down to $j\le
 u+1$, the backward step from $b+1$ to $b$ loses $(u+1-b)/(2(d-b))$
@@ -891,43 +966,117 @@ the right side decreases. The left comparison gives
 $W_d/(R_uW_\infty)<1-h/d$. The right comparison gives $1-h/d<E_u(d)$ by
 bounding the loss of the product in~\eqref{eq:baseline} by the sum of its
 losses. Combining with~\eqref{eq:baseline} proves $W_d<L$ for two pairs and
-$W_d<L/2$ for three pairs. This completes the proof of
+$W_d<L/2$ for three pairs. Since $4r=W_d(2,2)$,
+the strict double-pair bound is equivalent to $U<L$. This completes the proof of
 Lemma~\ref{lem:cycles}.
 
-\subsection{The threshold and the first correction}
+\subsection{The threshold and the expansions}
 \begin{proof}[Conclusion of the proof of Theorem~\ref{th:A}]
 Section~\ref{sec:groups} and Lemma~\ref{lem:cycles} give
-$\log M_d=N_d(p+\lambda q)=A_d+\lambda C_d$ for $d\ge5$.
-The moved triple specifies the maximizing subgroup uniquely,
-so the count is $\binom d3$. At $d=4$ the triple group gives $2^4 3=48$. For
+$\log M_d=N_d(p+\lambda q)=A_d+\lambda C_d$ and
+$\log M'_d=N_dU=A_d+B_d^*$ for $d\ge5$. A triple determines
+its symmetric group. Four letters admit three pairings, and
+six admit $5\cdot3=15$. The transpositions in each group recover
+the pairing. At $d=4$ the triple group gives $2^4 3=48$. For
 $\mathfrak S_4$ the positive exponent partitions
 $(4),(3,1),(2,2),(2,1,1),(1,1,1,1)$ have
-multipliers $1,1,2,2,24$ respectively, giving $96$. Thus $5$ is the least
-possible starting degree for the stated description of all maximizers.
+multipliers $1,1,2,2,24$ respectively, giving $96$.
 
-It remains to prove the expansion
+For the expansions consider $k$ disjoint groups of $a$ equal
+entries with the first group positive. We need $(a,k)=(2,1)$,
+$(3,1)$ and $(2,2)$ for $p,q,r$, respectively. Fix $u=ak$,
+$x=2^{-a}$. The independent probability is $P^*=x(x/(1-x))^k$.
+Conditionally the sum on these letters is $j=a(1+Y)$ where
+$Y$ is a sum of $k$ independent variables of law $(1-x)x^i$ for
+$i\ge0$. Thus the finite probability is $P^*\mathbb E J_u(j)$.
+
+For $d>u$ and $j\le d$, cancelling factorials in the composition
+count gives $J_u(j)=F_{u,j}(1/d)$ where
 \[
- \frac{\log M_d}{N_d}
- =\frac1{12}+\frac{\lambda}{56}
-  +\frac1d\left(\frac{17}{216}+\frac{69\lambda}{2744}\right)+o(d^{-1}).
+ F_{u,j}(z)=
+ \frac{\prod_{i=1}^{j-1}(1-iz)\prod_{i=1}^u(1-iz)}
+      {\prod_{i=1}^{u+j}(1-iz/2)}.
 \]
-To see this, keep $u=2,3$ fixed. Formula~\eqref{eq:ratio} gives
-$d(R_u-1)\to(u+1)/2$. For fixed $Y$ and $j=u(1+Y)$, the finitely many
-backward or forward steps of~\eqref{eq:step} give
+Indeed the count ratio is
+$2^{u+j}\binom{2d-u-j-1}{d-j}/N_d$.
+Write $H_b(j)=[z^b]F_{u,j}(z)$ with $u$ fixed. Formal logarithmic
+differentiation gives $H_0=1$ and, for $b\ge1$,
 \[
- d\left(1-\frac{J_u(j)}{R_u}\right)
- \longrightarrow \frac{(uY-1)(uY-2)}4.
+ bH_b(j)=\sum_{s=1}^b H_{b-s}(j)
+ \left(2^{-s}\sum_{i=1}^{u+j}i^s-\sum_{i=1}^{j-1}i^s-\sum_{i=1}^u i^s\right).
 \]
-Indeed after multiplication by $d$ each step loss tends to half its
-numerator in the step estimates above, and all cross terms vanish. The upper
-loss bounds used in~\eqref{eq:pair}, multiplied by $d$, are bounded by a
-constant times $1+Y^2$ for $d\ge100$. Its geometric expectation is finite,
-so dominated convergence justifies taking means. The coefficient of $1/d$ in $P_u$ is consequently
-$P_u^*((u+1)/2-\mu_u/4)$, equal to $17/216$ and $69/2744$, respectively.
-Substitution into $p+\lambda q$ proves the expansion.
+By the power sum formula (or telescoping successive powers),
+$H_b$ is a polynomial in $j$ of degree at most $2b$.
+
+We justify averaging to any fixed order $B$. At
+$z_0=1/(2(u+j)^2)$ the sum of absolute terms in the series
+for $F_{u,j}$ is bounded uniformly. Replace each numerator
+factor by $1+iz_0$ and bound it by $\exp(iz_0)$, and each inverse
+denominator factor by $\exp(iz_0)$ using $iz_0/2\le1/2$.
+The sum of the resulting exponents is bounded. For
+$j\le d^{1/3}$ and large $d$, $1/d<z_0$, so the remainder after
+order $B$ is $O_B(((u+j)^2/d)^{B+1})$. All moments of $j$ are
+finite. Above the cutoff the polynomial terms and $J_u(j)$
+contribute less in expectation than any inverse power of $d$,
+by the geometric tail with a fixed polynomial factor and
+$0\le J_u(j)\le R_u=O_u(1)$. This includes $j>d$.
+Hence the averaged expansion has error $O_{u,B}(d^{-B-1})$.
+
+For reproduction let $h(y)=H_b(a(1+y))$ and
+$\Delta h(y)=h(y+1)-h(y)$. The coefficient of $d^{-b}$ is
+\[
+ P^*\sum_{i=0}^{2b}\Delta^i h(0)
+ \binom{k+i-1}{i}\left(\frac{x}{1-x}\right)^i .
+\]
+Indeed expand $h(Y)$ in the basis $\binom Yi$ by finite differences
+and read the binomial moments from
+$\mathbb E(1+z)^Y=(1-xz/(1-x))^{-k}$. The first three columns
+of coefficients are
+\[
+ \begin{array}{c|rrr}
+ &1&d^{-1}&d^{-2}\\ \hline
+ p&1/12&17/216&115/1296\\
+ q&1/56&69/2744&24309/537824\\
+ r&1/36&1/72&-37/3888
+ \end{array}
+\]
+Taking $p+\lambda q$ and $p+r$ proves part~(ii).
 \end{proof}
 
 \subsection{Small degrees}
+The maxima in degrees two through four also admit short direct
+proofs. In degree two there is only one nontrivial subgroup.
+In degree three the full group gives $6$ from the all-ones
+monomial alone. A proper nontrivial subgroup is generated by
+a transposition or a 3-cycle, giving $2$ or $3$, respectively.
+
+In degree four the only possible contributions besides the
+all-ones multiplier $|H|$ come from $(2,2)$ and $(2,1,1)$,
+each giving at most two per orbit. The latter needs an actual
+transposition on the two ones. For an intransitive group with
+a triple orbit, $\mathfrak S_3$ gives $48$ and $C_3$ gives $3$.
+Every other intransitive group lies in a product of two disjoint swaps. That
+product gives $2^{A_4+B_4^*}=64$ by~\eqref{eq:average}, whose equality for
+symmetric products uses no degree bound. A single swap gives
+$2^{A_4}=16$. The group generated by $(12)(34)$ gives only
+$8$. Exactly the three vectors $(a,a,2-a,2-a)$ for $0\le a\le2$
+are fixed, each with multiplier two. In particular the cycle
+average here is a strict upper bound.
+
+A proper transitive group has order $4,8$ or $12$. At order
+four the action is regular, hence has no transposition and
+at most three orbits on unordered pairs (move one endpoint
+to a fixed letter). The index is at most $4\cdot2^3$. At
+order twelve the alternating group has no transposition and
+is transitive on pairs, giving at most $24$. At order eight
+the group fixes a pairing, since it acts on three pairings
+with orbit sizes powers of two. It is the full stabilizer of
+that pairing by order. Unordered pairs have two orbits, within
+and across the blocks. To interchange the ones by a transposition
+they must form a block, giving one contributing orbit of
+$(2,1,1)$. The index is thus at most $8\cdot2^3=64$.
+This leaves only the full group at $96$.
+
 The table counts labelled subgroups of $\mathfrak S_d$ in the
 polynomial ring. The last column counts subgroups, with no
 identification under conjugacy.
@@ -952,7 +1101,9 @@ Induction on the length of a generating list proves completeness.
 Score each subgroup by~\eqref{eq:main}. For example, the maximizing
 actions in degrees five through seven give, respectively,
 $2^{10}6^3$, $2^{35}6^{11}$ and $2^{127}6^{39}$, while the full
-$\mathfrak S_5$ gives only $2880$.
+$\mathfrak S_5$ gives only $2880$. The second indices in degrees
+five through seven are $2^{16},2^{60},2^{216}$, with $15,60,105$
+labelled groups respectively.
 
 For a second calculation on the moved letters, the series $F_H$
 has a rational expression. Sort the
@@ -1214,21 +1365,53 @@ Karpenko~\cite{Karpenko} instead constructs cycles on a Weil
 restriction from cycles on the original variety.
 
 \begin{proposition}\label{prop:geometric}
-The image of $\CH^d(X)$ in $R^d$ is $(R^d)^G$. The additive subgroup generated by the geometric images of
+Restriction induces an integral graded ring isomorphism
+$\CH^*(X)\simeq R^G$. Under this identification the subgroup
+of $\CH^d(X)$ generated by
 pushforwards to $X$ of mixed products of $d$ divisors over arbitrary
-finite separable extensions is $L_G^d$. Both statements
-hold after tensoring the images with $\Z_\ell$ in the indicated
-cohomology groups.
+finite separable extensions is $L_G^d$. The cycle map identifies
+$\CH^d(X)\otimes\Z_\ell$ with the geometric cohomology invariants
+in degree $2d$ and twist $d$. The products and transfers give
+$L_G^d\otimes\Z_\ell$ there.
 \end{proposition}
 \begin{proof}
-Choose standard coordinate flags on each projective space,
-identically on conjugate factors. A monomial with exponents $r_x$
-is represented by the product of the codimension $r_x$ members
-of these flags. Distinct translates of this subvariety have the
-same dimension and none contains another. Their reduced union is
-stable and descends by finite Galois descent. Its geometric
-fundamental cycle counts each component once. This realizes every
-$C_m$ in~\eqref{eq:main}. The opposite inclusion is invariance.
+Choose the same standard coordinate flags on conjugate factors.
+The successive differences on a factor of dimension $a_x$ are
+affine spaces of dimensions $0,\ldots,a_x$. The product cells
+over $E$ have closures given by products of flag members.
+Their boundaries consist of cells of strictly smaller dimension.
+Consequently the reduced unions of the closures of dimension
+at most $j$ form a closed filtration descending to $X$ by
+Galois descent. Write $X_j$ for its $j$-th term and $X_{-1}$
+for the empty scheme.
+
+The stratum $X_j\setminus X_{j-1}$ is a disjoint union indexed
+by the $G$-orbits of $j$-cells. Each piece is an affine $j$-space
+over $E^H$ viewed as a $k$-scheme, where $H$ stabilizes a cell.
+Indeed over $E$ the cells in the stratum are open and closed.
+On the chosen one the action of $H$ is semilinear in standard
+affine coordinates, permuting equal coordinate blocks. Vector
+space descent gives the affine space over $E^H$. Regarded as a
+$k$-scheme and then extended to $E$, it splits into the original
+conjugate cells with the given action.
+
+Fix $i=e-d$ with $0\le d\le e$.
+Localization for Chow groups~\cite[\S1.8]{Fulton} gives
+\[
+ \CH_i(X_{j-1})\longrightarrow\CH_i(X_j)\longrightarrow
+ \CH_i(X_j\setminus X_{j-1})\longrightarrow0 .
+\]
+For $j>i$ the last term vanishes by surjectivity of flat pullback
+from points along affine bundles~\cite[\S1.9]{Fulton}. For $j<i$
+it vanishes by dimension. At $j=i$ it is free on the pieces
+just described. Thus their closures generate
+$\CH_i(X)$. Each restricts to the orbit sum $C_m$ of its
+flag monomial, with exponents the codimensions on the factors.
+The components have multiplicity one since the constants are
+separable and the cells are geometrically reduced over their
+definition fields. These sums form an integral basis of $(R^d)^G$.
+This proves independence as well as generation. Restriction
+respects products, and the other degrees vanish.
 
 For a finite separable extension $F/k$ in the chosen closure, let
 $H$ be the image of its absolute Galois group in $G$. A divisor
@@ -1265,37 +1448,104 @@ Corollary~\ref{cor:point} then shows that the curve lattice is full
 over $\Z_\ell$ exactly when every $n_i$ has the same $\ell$-adic
 valuation as $s$.
 
-\begin{corollary}[Extremal Chow index]\label{cor:chowmax}
-Let $X$ vary over products of Weil restrictions of $\PP^d$
-from finite separable extensions, with $d$ geometric factors in
-total and with the finitely generated ground field allowed to vary.
-In $\CH^d(\bar X)$ let $I_X$ be the image of $\CH^d(X)$ and
-$D_X$ the subgroup generated by the pushed-forward divisor
-products of Proposition~\ref{prop:geometric}. For $d\ge2$ the
-maximum of $[I_X:D_X]$ is $M_d$. For every $d\ge5$,
+\begin{lemma}\label{lem:blocks}
+Over every $\F_q(t)$ each product of full symmetric groups on
+disjoint blocks occurs as the permutation image on the factors.
+The same example retains its full image over $\F_{q^m}(t)$ for
+every $m\ge1$.
+\end{lemma}
+\begin{proof}
+If all blocks are singletons the split product suffices.
+For each block of size $b\ge2$ choose
+separate primes of $\F_q[t]$ prescribing successively a $b$-cycle,
+a transposition and, if $b\ge3$, a $(b-1)$-cycle on that block.
+At each prime prescribe the identity on every other block.
+Choose distinct primes with residue fields larger than the total
+number of letters. Take one further prime of prime degree $P$
+larger than the product of all block factorials, prescribing the
+identity everywhere. There are irreducibles of arbitrarily large
+prime degrees, by taking an element outside the ground field
+in a prime degree extension.
+
+For each block construct a monic polynomial in $X$ over $\F_q[t]$
+by the Chinese remainder theorem on its coefficients. Realize
+an $a$-cycle at a prime by one irreducible of degree $a$ and
+distinct linear factors for the remaining letters. Choose all
+linear factors distinct across blocks at that prime. Over a
+finite field of size $Q$ an irreducible of degree $a\ge2$ exists
+since the proper subfields over it in the degree $a$ extension
+have union of size at most $\sum_{i=1}^{\lfloor a/2\rfloor}Q^i<Q^a$.
+The product polynomial thus has square-free reductions at the
+chosen primes and is separable over $\F_q(t)$.
+
+Here is a direct check that the prescribed types occur in the
+splitting group $G$. List all roots as $\alpha_i$, keeping their
+blocks. Reduce them at a maximal ideal over the chosen prime
+in the finite integral algebra they generate over $\F_q[t]$.
+Such an ideal exists by lying over. The roots remain distinct.
+The polynomial in indeterminates $Y,Z$
 \[
- \max_X[I_X:D_X]=2^{A_d}3^{C_d}.
+ \prod_{g\in G}\left(Y-\sum_i g(\alpha_i)Z^i\right)
 \]
-Equality holds precisely when the permutation image $G_X$ on
-the factors acts as $\mathfrak S_3$ on one triple and fixes the
-remaining factors.
+has coefficients in $\F_q[t]$ by invariance and integral
+closedness. After reduction the residue Frobenius fixes its
+coefficients. It therefore takes the root $\sum_i\bar\alpha_i Z^i$
+to another displayed root, with $Z$ fixed. Coefficient comparison
+realizes that Frobenius permutation by a single $g$ on all blocks.
+Its cycles have the prescribed lengths by finite field theory.
+
+The splitting field contains no new constants. Indeed for any
+constant $c$ in it, append $c$ to the tuple of roots in the
+preceding argument at the extra prime, adjoining it also to the
+integral algebra. The element $g$ obtained fixes every root,
+since all roots reduce to distinct elements of $\F_{q^P}$.
+Thus $g=1$ and the reduction of $c$ belongs to $\F_{q^P}$.
+Reduction embeds the field $\F_q(c)$, so its degree divides
+$P$. It also divides $|G|$, at most the product of the block
+factorials, since $[\F_q(c)(t):\F_q(t)]=[\F_q(c):\F_q]$.
+Hence $c\in\F_q$. Every intermediate field of
+$\F_{q^m}(t)/\F_q(t)$ is a constant extension, so the intersection
+with the splitting field is trivial over the base. Galois
+correspondence now gives the same group after base change.
+
+For a given block the subgroup fixing the other blocks pointwise
+is transitive on it by the long cycle. For $b\ge3$ a point
+stabilizer is transitive on the remaining letters by the
+$(b-1)$-cycle. Hence conjugating the transposition gives every
+transposition on the block. For $b=2$ the one swap suffices.
+This proves the product assertion, using root stabilizers for
+the fields of the Weil restrictions. Singleton blocks use the
+ground field itself.
+\end{proof}
+
+\begin{corollary}[Extremal Chow indices]\label{cor:chowmax}
+Let $X$ vary over products of Weil restrictions of $\PP^d$
+from finite separable extensions, with $d$ geometric factors.
+Take either a fixed ground field $\F_q(t)$ or varying finitely
+generated ground fields. In $\CH^d(\bar X)$ let $I_X$ be the
+image of $\CH^d(X)$ and $D_X$ the subgroup given by the
+pushed-forward divisor products of Proposition~\ref{prop:geometric}.
+For $d\ge2$ the maximum of $[I_X:D_X]$ is $M_d$. For $d\ge5$
+the two largest distinct indices are
+\[
+ 2^{A_d}3^{C_d}\quad\text{and}\quad 2^{A_d+B_d^*},
+\]
+with precisely the respective permutation images of
+Theorem~\ref{th:A}(i). These are also the indices computed
+directly in $\CH^d(X)$. Over $\F_q(t)$ one can choose each
+example to retain its index under every finite extension of constants.
 \end{corollary}
 \begin{proof}
 On $\bar X=(\PP^d)^d$ the relations $h_x^{d+1}=0$ impose no
-condition in degree $d$. Thus $I_X/D_X$ is the polynomial
-quotient $Q_d$ for the permutation image. Conversely, given any
-$G\le\mathfrak S_d$, use the regular action on indeterminates
-above for $E/k$ and the given action on $d$ letters for the fields
-$E^{G_{x_i}}$. The fixed field is finitely generated since $E/k$
-is finite and $E$ is finitely generated over the prime field.
-Thus every permutation image occurs and Theorem~\ref{th:A}
-gives the assertions. The count $\binom d3$ concerns labelled
-images only. There is no uniqueness claim for fields or varieties.
-The calculation uses the descent of coordinate flags in
-Proposition~\ref{prop:geometric} and does not extend to arbitrary
+condition in degree $d$. By Proposition~\ref{prop:geometric}
+the quotient is $Q_d$ for the permutation image. All required
+actions occur by Lemma~\ref{lem:blocks}, including the full
+symmetric groups for $2\le d\le4$ in the small degree table.
+The counts in Theorem~\ref{th:A} concern labelled images only.
+There is no uniqueness claim for fields or varieties. At one
+invertible prime $\ell$ only the $\ell$-part of the index survives.
+The proof uses coordinate flags and does not extend to arbitrary
 twisted forms by the permutation action alone.
-The index is integral. At one invertible prime $\ell$ only its
-$\ell$-part survives.
 \end{proof}
 
 \section{Three indices on a threefold}\label{sec:examples}
@@ -1535,6 +1785,20 @@ Every subgroup of the Brauer obstruction image has minimum
 splitting degree equal to its exponent. In particular, for each
 fixed $q$, every finite abelian $A$ occurs over the same
 $\F_q(t)$, including groups with characteristic-primary torsion.
+
+More precisely, for every finite constant extension $k''/k$ in
+a common algebraic closure, set $s=[k''\cap k':k]$. On the
+constructed obstruction image $A\subset\Br(K)$ one has
+\begin{equation}\label{eq:constants}
+ \ker(A\longrightarrow\Br(k''(t)))=A[s],\qquad
+ \operatorname{im}(A\longrightarrow\Br(k''(t)))
+ \simeq\bigoplus_i\Z/(n_i/\gcd(n_i,s)).
+\end{equation}
+The image is the full Picard obstruction after base change.
+For any subgroup of exponent $h$ its image has exponent and
+minimum common splitting degree $h/\gcd(h,s)$. The index of
+the product becomes $e/s$. Over $\F_q$ one can replace $s$ by
+$[k'':k]$ inside the torsion brackets and gcds.
 \end{realization}
 \begin{proof}
 For the empty sum use a point and $e=1$. Otherwise choose
@@ -1593,26 +1857,48 @@ $L$-point supplies a zero-cycle of degree $e$. This proves the
 claims about the indices (gcd of closed point degrees) and
 minimal degrees for the factors and product.
 
-For a subgroup of the Brauer obstruction image let $h$ be its
-exponent, so $h\mid e$. Its classes have multidegrees satisfying
-$n_i\mid h j_i$ for all $i$. Over the intermediate field of
-degree $h$, namely $K_h=L^{\langle\sigma^h\rangle}$, lift
-$\sigma^h$ by the $h$-th power of the original lift. Its
-$(e/h)$-th iterate gives the original scalar, which equals
+We prove the subgroup assertion simultaneously over all the
+stated constant fields. The group of $k'k''/k''$ restricts to
+$\langle\sigma^s\rangle$ on $k'$ by Galois correspondence,
+since its fixed elements in $k'$ are exactly $k'\cap k''$.
+Write $\tau$ for the corresponding generator and $E=e/s$ for
+its order. The new lifts act on coefficients by $\tau$ and on
+the bases by the $s$-th powers of the shift matrices. Their
+$E$-th iterates on multidegree $(j_i)$ therefore give the same
+scalar $\prod_i f_i^{j_i e/n_i}$ as before.
+
+Each $f_i$ is square-free over $k''$ and every irreducible factor
+there remains irreducible over $k'k''$. For infinite $k$ the
+$f_i$ are linear. For $k=\F_q$, the new factors have degrees
+$m_i/\gcd(m_i,[k'':k])$, coprime to $E$, by the Frobenius
+calculation above. Different $f_i$ remain coprime. At any one
+factor over each $i$ the norm valuation is thus a multiple of
+$E$. Conversely a product of the $f_i$ with all exponents divisible
+by $E$ is a norm. Descent is equivalent to
 \[
- \Nm_{L/K_h}\left(\prod_i f_i(t)^{h j_i/n_i}\right).
+ E\mid j_i e/n_i\quad\text{for all }i,
+ \qquad\text{or equivalently}\qquad n_i\mid sj_i .
 \]
-Thus $K_h$ splits the entire subgroup. Conversely each period
-divides any splitting degree~\cite{GS}, so their least common
-multiple $h$ does too. In particular each individual combination
-has equal period and index.
+This proves~\eqref{eq:constants}. The generators over the
+splitting field are unchanged, proving fullness of the image.
+
+For a subgroup of exponent $h$ the least positive $b$ killing
+its image is characterized by $h\mid sb$, so $b=h/\gcd(h,s)$
+and $b\mid E$. Over the subextension of degree $b$ in
+$(k'k'')(t)/k''(t)$ use the $b$-th power of the new lift. Its
+$(E/b)$-th iterate is the same scalar, now a norm because
+$E/b$ divides each $j_i e/n_i$ in the subgroup. This splits
+the whole image. Conversely each period divides every splitting
+degree, including inseparable degrees~\cite{GS}, so their least
+common multiple $b$ divides every common splitting degree.
+For the whole group this gives $b=E$, proving the product index
+as before. Taking $k''=k$ proves the original subgroup claim.
+For finite fields $s=\gcd(e,[k'':k])$, giving the final assertion.
 \end{proof}
 
-No roots of unity or tameness are needed. In characteristic zero
-one can take $k=\Q$ and a degree $e$ subfield of a prime
-cyclotomic field of conductor $p\equiv1\bmod e$ by Dirichlet's
-theorem. Alternatively use the fixed field construction of
-Section~\ref{sec:geometry} with a cyclic group. Existence for
+No roots of unity or tameness are needed. In characteristic zero the fixed field construction of
+Section~\ref{sec:geometry} with a cyclic group supplies suitable
+$k'/k$. Existence for
 every prescribed constant field would be false since
 $\Br(k(t))=0$ for algebraically closed $k$ by Tsen's theorem
 \cite{GS}. For $\ell$ invertible in $K$, the projective bundle
@@ -1666,7 +1952,9 @@ is free of rank $r_m$. For all $n$ there is a natural exact sequence
  0\to K_m[n]\to \mathcal C_m/n\mathcal C_m\to E_{m,n}\\
  \to\cok(\Br(X_m)[n]\to\Br(S_m)[n])\to0 .
 \end{multline}
-In particular $\#K_m[n]\mid n^{r_m}$. If $r_m=0$, Picard
+The injections for varying $n$ induce a natural embedding
+$K_m\hookrightarrow\mathcal C_m\otimes\Q/\Z$. In particular
+$\#K_m[n]\mid n^{r_m}$. If $r_m=0$, Picard
 restriction is an isomorphism and Brauer restriction is injective,
 including on the characteristic-primary part.
 \end{theorem}
@@ -1697,7 +1985,14 @@ restriction $f$ on Picard groups. If $ny=f(x)$, injectivity
 modulo $n$ gives $x=nx'$. Then $y-f(x')$ is $n$-torsion and
 lifts from the source by the first step. This proves saturation,
 so $\mathcal C_m$ is free. The snake lemma on~\eqref{eq:rows} now
-gives~\eqref{eq:snake}. A subgroup of $(\Z/n)^{r_m}$ has order
+gives~\eqref{eq:snake}. For $n\mid n'$ the inclusion
+$\mu_n\to\mu_{n'}$ uses the identity and the $(n'/n)$-power
+map on the two copies of $\mathbf G_m$ in the Kummer sequence.
+Thus the induced maps are inclusion on Brauer torsion and
+multiplication by $n'/n$ on the Picard quotients. Naturality of
+the snake lemma and passage to the filtered colimit give the
+embedding, with $c\bmod n$ mapping to $c\otimes(1/n\bmod\Z)$.
+A subgroup of $(\Z/n)^{r_m}$ has order
 dividing $n^{r_m}$. When $r_m=0$ all these kernels vanish and
 the Brauer group is torsion by our convention.
 \end{proof}
@@ -1836,6 +2131,17 @@ The long exact sequence for $T,M,P$ gives an extension of
 $\ker\delta_1$ by $H^1(G,T)/\operatorname{im}\delta_0$.
 This proves~\eqref{eq:exactorder}. The cyclic cocycle description
 makes $H^1(G,T)$ a subquotient of $T$, yielding~\eqref{eq:bound}.
+
+More precisely, if $m_j$ is the multiplicity of the cyclotomic
+polynomial $\Phi_j$ on $W\otimes\Q$, then
+\[
+ d(P)[P:P^\sigma+W]=\prod_{p^a\mid g,\ a\ge1}p^{m_{p^a}}
+\]
+where $p$ runs over primes. Indeed only $j>1$ occur, and
+$\prod_{j\mid n,\,j>1}\Phi_j(1)=n$ by dividing $x^n-1$ by
+$x-1$ and evaluating at one. Induction gives $\Phi_j(1)=p$
+for $j=p^a$ and one otherwise. In particular without prime
+power orders the lattice contributes no kernel.
 
 Every eigenvalue of $\sigma$ on the complexification of $W$ has
 absolute value one, so $d(P)\le 2^{\rk W}$. By averaging over
@@ -2050,10 +2356,13 @@ Schubert products & All nine degrees of $\operatorname{Gr}(2,4)^2$\\
 Extrema & All labelled subgroups for $2\le d\le7$\\
 Cycle estimates & 174 types, $15\,266$ degree and type pairs\\
 Coefficient sums & $15\,368$ independent comparisons of rows\\
-Conditioning & Marked pairs and both first-order terms\\
+Second indices & Cosets, ties and labelled actions for $5\le d\le7$\\
+Expansions & Three probabilities through order $d^{-2}$\\
+Fixed fields & Cycle prescriptions for the extremal actions\\
 Polynomial norms & $\F_4,\F_{16},\F_{64},\F_{27}$ over all subfields\\
 One variable & Six quintic primes over $\F_2$ extended to $\F_{64}$\\
 Descent & Shifts, tangents and eight valuation models\\
+Constants & Restriction kernels and residual splitting degrees\\
 Cohomology & Smith and Sylow tests for $V_4,S_3,D_4,A_4$
 \end{tabular}
 \end{center}

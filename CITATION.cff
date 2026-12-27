@@ -3,8 +3,8 @@ message: "Please cite this preprint using the author and version below."
 title: "Divisor products, additive transfers and integral descent"
 authors:
   - name: "omoriray"
-version: "2.0.0"
-date-released: "2026-12-27"
+version: "3.0.0"
+date-released: "2026-12-28"
 keywords:
   - "divisor products"
   - "additive transfer"
@@ -16,7 +16,7 @@ keywords:
   - "MSC 2020 14C25"
   - "MSC 2020 14F22"
   - "MSC 2020 14G15"
-abstract: "Theorem A determines the integral lattice of transferred divisor products, including iteration. In degree d on d variables, for every d >= 5 the maximum index is 2^A_d 3^C_d, attained precisely by the symmetric groups moving three letters. A_d and C_d count weak compositions of d into d parts with a prescribed pair and triple of equal positive entries, respectively. The normalized base-two logarithm tends to 1/12 + log2(3)/56. The second largest score in the independent limit model is 1/9. The same maximum holds for the geometric Chow index on products of Weil restrictions of projective d-space with d geometric factors over varying finitely generated fields. Theorem B identifies the torsion in the integral divisor cokernel. Theorem C bounds the Brauer restriction kernel under flat Lefschetz hypotheses. Theorem D computes the cyclic descent kernel over finite fields and the associated integral lattice index."
+abstract: "Theorem A determines the integral lattice of transferred divisor products, including iteration. In degree d on d variables, for every d >= 5 the two largest distinct indices are 2^A_d 3^C_d and 2^(A_d+B_d^*). In weak compositions of d into d parts, A_d and C_d count a prescribed positive equal pair and triple, respectively. B_d^* requires a positive equal pair and a second disjoint equal pair, possibly zero. The symmetric group on a triple maximizes the index. Two independent swaps give the second index, tied by three only in degree six. Both normalized base-two logarithms have expansions to every order, with limits 1/12 + log2(3)/56 and 1/9. For products of Weil restrictions of projective spaces we identify the integral Chow ring with the geometric invariants and realize both indices over each F_q(t), preserving them under every finite extension of constants. Theorem B identifies torsion in the integral divisor cokernel. We realize every finite abelian Picard obstruction A over each F_q(t), with restriction kernel A[m] after extending constants by degree m. Theorem C embeds the Brauer restriction kernel into the Picard cokernel tensored with Q/Z under flat Lefschetz hypotheses. Theorem D computes the cyclic descent kernel over finite fields and the associated integral lattice index."
 preferred-citation:
   type: unpublished
   title: "Divisor products, additive transfers and integral descent"
@@ -24,4 +24,4 @@ preferred-citation:
     - name: "omoriray"
   year: 2026
   month: 12
-  notes: "Preprint v2.0.0, December 27, 2026."
+  notes: "Preprint v3.0.0, December 28, 2026."

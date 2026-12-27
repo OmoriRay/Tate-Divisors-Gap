@@ -1,4 +1,4 @@
-"""Finite verification for v2.0.0 (2026-12-27). Python 3.10+, no dependencies."""
+"""Finite verification for v3.0.0 (2026-12-28). Python 3.10+, no dependencies."""
 from collections import Counter, defaultdict
 from fractions import Fraction as F
 from functools import cache
@@ -421,7 +421,7 @@ def extrema():
                     point &= setwise((i,))
             masks[fixed, point] += 1
         assert sum(masks.values()) == comb(2*n-1, n)
-        best, winners = 0, []
+        by_index = defaultdict(list)
         for h in subs:
             order = h.bit_count()
             hist = Counter()
@@ -437,14 +437,26 @@ def extrema():
             if n <= 5:
                 group = [p[i] for i in indices(h)]
                 assert score == pattern_order(group, n, n)
+                if n == 4:
+                    orbits = tuple(sorted(map(len, blocks(group, n))))
+                    attainable = {
+                        (1, 1, 1, 1): {1: {1}},
+                        (1, 1, 2): {2: {16}},
+                        (1, 3): {3: {3}, 6: {48}},
+                        (2, 2): {2: {8}, 4: {64}},
+                        (4,): {4: {8, 32}, 8: {64}, 12: {24}, 24: {96}},
+                    }
+                    assert score in attainable[orbits][order]
+                    assert score == prod(b for _, b in multipliers(group, n, n))
             if n == 5 and order == 120:
                 assert score == 2880
                 print("PASS Theorem A: S5:", score, spectrum)
-            if score >= best:
-                if score > best:
-                    best, winners = score, []
-                moved = {j for i in indices(h) for j in range(n) if p[i][j] != j}
-                winners.append((order, len(moved), spectrum))
+            by_index[score].append((h, spectrum))
+        best, second = sorted(by_index, reverse=True)[:2]
+        winners = []
+        for h, spectrum in by_index[best]:
+            moved = {j for i in indices(h) for j in range(n) if p[i][j] != j}
+            winners.append((h.bit_count(), len(moved), spectrum))
         assert best == target
         if n < 5:
             assert len(winners) == 1 and winners[0][:2] == (factorial(n), n)
@@ -453,6 +465,22 @@ def extrema():
             assert winners == [(6, 3, {2: a-c, 6: c})] * comb(n, 3)
             triple = [g + tuple(range(3, n)) for g in permutations(range(3))]
             assert pattern_order(triple, n, n) == best
+            b = dict(finite_coefficients(DOUBLE))[n][0]
+            assert second == 2**(a+b) == 2**{5: 16, 6: 60, 7: 216}[n]
+            pairings = Counter()
+            for h, _ in by_index[second]:
+                group = [p[i] for i in indices(h)]
+                pairs = [block for block in blocks(group, n) if len(block) > 1]
+                assert all(len(block) == 2 for block in pairs)
+                assert len(group) == 2**len(pairs)  # full product, no linked swaps
+                if not pairings[len(pairs)]:
+                    assert pattern_order(group, n, n) == second
+                pairings[len(pairs)] += 1
+            expected = {2: 3 * comb(n, 4)}
+            if n == 6:
+                expected[3] = 15
+            assert pairings == expected
+            print(f"PASS Theorem A: d={n} second index 2^{a+b}, pair counts {dict(pairings)}")
         print(f"PASS Theorem A: d={n}: groups={count}, classes={nc}, max={best}, "
               f"winners={len(winners)}, (order,moved,hist)={winners[0]}")
 
@@ -516,26 +544,35 @@ def check_large_orbit_line():
     assert F(3, 2) > F(15, 16)
     mean = F(3, 2) - 5 * slope
     assert mean == F(57, 128) and 8 * mean == F(27, 8) + F(9, 8 * 6)
-    assert factorial(8)**57 < 2**(128 * 7) == 2**896
+    assert factorial(8)**(57 * 50) < 2**(896 * 49)
 
 
-def check_transposition_counts():
-    for b in range(4, 8):
-        assert 6 * comb(b, 4) == comb(b, 2) * (b - 2) * (b - 3) // 2 >= comb(b, 2)
-    # The surplus 2(t-3) - (t-2) increases from zero at t=4.
-    assert 2 * (4 - 3) == 4 - 2
-    assert comb(4, 3) > 4 - 2
+def check_swap_cosets():
+    # Six letters suffice for the union of three transpositions.
+    def cycle_type(g):
+        return tuple(sorted(len(b) for b in blocks(generated([g], unit), 6) if len(b) > 1))
+
+    unit = tuple(range(6))
+    swaps = [g for g in permutations(unit) if sum(i != x for i, x in enumerate(g)) == 2]
+    s, t = (1, 0, 2, 3, 4, 5), (0, 1, 3, 2, 4, 5)
+    d = generated([s, t], unit)
+    types = Counter(tuple(sorted(cycle_type(compose(x, y)) for y in d)) for x in swaps if x not in d)
+    assert types == {((2,), DOUBLE, DOUBLE, TRIPLE): 1,
+                     ((2,), DOUBLE, (2, 3), (3,)): 8,
+                     ((2,), (3,), (3,), (4,)): 4}
+    assert F(3, 2) + 2 * F(7, 8) + F(1, 2) == F(15, 4) < 4 * F(49, 50)
     assert F(3, 2) / 2 + F(1, 3) == F(13, 12)
     assert (1 + 5 * F(1, 2)) / 6 == F(7, 12)
-    assert (F(13, 12) + F(7, 12)) / 2 < 1
+    assert (F(13, 12) + F(7, 12)) / 2 == F(5, 6) < F(9, 10)
     assert (2 * F(3, 2) + 1) / 4 == (3 * F(3, 2) + 3 + F(1, 2)) / 8 == 1
+    print("PASS Theorem A: all 13 outside transpositions in the two-swap coset table")
 
 
 def check_support_tail():
     # Base cases and ratio comparisons for the independent model.
     assert 2**2 >= 3 and 2**2 - 1 == 3
     assert UPPER_3 < 2 and 4 <= 2**(4 - 2) and 5 < 2**3
-    assert F(3, 56) * UPPER_3 < F(1, 9)
+    assert F(3, 56) * UPPER_3 < F(7, 72)
     assert F(8, 16 * 15) < F(1, 18)
     assert F(5 * 3, 32 * 31) < F(1, 18)
     assert (F(2, 4) + F(3, 8) * UPPER_3) / 21 < F(1, 18)
@@ -563,11 +600,60 @@ def check_geometric_moments():
         assert x**2 / (1 - x) * (F(u + 1, 2) - moment / 4) == correction
 
 
+def check_expansions():
+    # Compare the logarithmic derivative with direct multiplication of
+    # truncated series and evaluate the binomial moments by differences.
+    order = 5
+    rows = []
+    for a, k in [(2, 1), (3, 1), (2, 2)]:
+        u = a * k
+        x = F(1, 2**a)
+        ratio = x / (1 - x)
+        grid = []
+        for y in range(2 * order + 3):
+            j = a * (1 + y)
+            numerator = list(range(1, j)) + list(range(1, u + 1))
+            denominator = [F(i, 2) for i in range(1, u + j + 1)]
+            series = [F(1)] + [F()] * order
+            for t in numerator:
+                for b in range(order, 0, -1):
+                    series[b] -= t * series[b-1]
+            for t in denominator:
+                for b in range(1, order + 1):
+                    series[b] += t * series[b-1]
+            for b in range(1, order + 1):
+                assert b * series[b] == sum(series[b-s] * (
+                    sum(t**s for t in denominator) - sum(t**s for t in numerator))
+                    for s in range(1, b + 1))
+            for d in (j + u, j + u + 7):
+                value = prod(1 - F(i, d) for i in numerator) / prod(1 - t/d for t in denominator)
+                assert value == F(2**(u+j)*comb(2*d-u-j-1, d-j), comb(2*d-1, d))
+            grid.append(series)
+        row = []
+        for b, diff in enumerate(zip(*grid)):
+            mean = F()
+            for i in range(2*b + 1):
+                mean += diff[0] * comb(k+i-1, i) * ratio**i
+                diff = [v - w for w, v in zip(diff, diff[1:])]
+            assert diff and not any(diff)
+            row.append(x * ratio**k * mean)
+        rows.append(row[:3])
+    p, q, r = rows
+    assert p == [LIMIT_P, F(17, 216), F(115, 1296)]
+    assert q == [LIMIT_Q, F(69, 2744), F(24309, 537824)]
+    assert r == [F(1, 36), F(1, 72), F(-37, 3888)]
+    assert [a+b for a, b in zip(p, r)] == [F(1, 9), F(5, 54), F(77, 972)]
+    print("PASS Theorem A: exact second-order terms, recurrence and degree tests through order five")
+
+
 def check_conditioning():
     d = START
     # Lower bound for p, and the comparison log_2(3) q > p/3.
     assert F(3, 2) * (1 - F(3, 4 * (d - 3))) > F(3 * d, 4 * (d - 3))
     assert LOWER_3 * LIMIT_Q * (1 - F(3, 4 * (d - 4))) > LIMIT_P / 3
+    mean = 2 + 4 * F(1, 3)
+    assert 8 * F(4, 9) + (mean - 5) * (mean - 6) == 8
+    assert 1 - F(1, d - 5) == F(94, 95) > F(49, 50)
     for u, target in ((4, F(15, 8)), (6, F(3))):
         # E[1 - J_u(j)/R_u] from selected degrees of the marked pair.
         k = u // 2
@@ -587,6 +673,8 @@ def check_type_bounds(lengths, w, v, baseline, d):
     u = sum(lengths)
     key = (d, lengths)
     assert w < baseline or (d is None and lengths == DOUBLE), key
+    if lengths == (3,):
+        assert w < F(7, 8) * baseline, key
     if u >= 4 and lengths != DOUBLE and key not in EXCEPTIONS:
         assert w < baseline / 2 or (d is None and lengths == TRIPLE), key
     if u >= 7:
@@ -651,6 +739,7 @@ def cross_check_coefficients(types):
 def check_finite_degrees(types):
     p = {d: a for d, (a,) in finite_coefficients((2,))}
     q = {d: a for d, (a,) in finite_coefficients((3,))}
+    r = {d: row[0] for d, row in finite_coefficients(DOUBLE)}
     multipliers = [prod(factorial(m) for m in Counter(t).values()) for t in cycle_types(4, 1)]
     assert sorted(multipliers) == [1, 1, 2, 2, 24]
     assert (p[4], q[4], 2**p[4] * 3**q[4], prod(multipliers)) == (4, 1, 48, 96)
@@ -658,6 +747,8 @@ def check_finite_degrees(types):
     for d in range(5, START):
         assert 12 * p[d] >= comb(2 * d - 1, d), d
         assert LOWER_3 * q[d] > F(p[d], 3), d
+        baseline = F(4 * p[d], 3)
+        assert baseline > p[d]+r[d] > baseline * (F(49, 50) if d >= 8 else F(9, 10))
     checked = 0
     special = {}
     for lengths in types:
@@ -668,6 +759,14 @@ def check_finite_degrees(types):
             w = sum(c * a for c, a in zip(costs, coeffs))
             v = sum(i * a for i, a in zip(lengths, coeffs))
             check_type_bounds(lengths, w, v, F(4 * p[d], 3), d)
+            assert w < p[d] + r[d]
+            if lengths == (4,) and d <= 7:
+                total = 2*p[d] + 6*UPPER_3*q[d] + w
+                assert total == F({5: 314, 6: 1108, 7: 3932}[d], 5) < 4*(p[d]+r[d])
+            if lengths == TRIPLE:
+                total = 2*p[d] + 8*r[d] + w
+                assert total <= 4*(p[d]+r[d])
+                assert (total == 4*(p[d]+r[d])) == (d == 6)
             if d == 6 and lengths in (DOUBLE, TRIPLE):
                 special[lengths] = w
             checked += 1
@@ -685,9 +784,10 @@ def extremal_bounds():
     assert (1 + 3 * F(1, 3) + 2 * F(1, 7)) / 6 == F(8, 21)
     check_small_orbit_orders()
     check_large_orbit_line()
-    check_transposition_counts()
+    check_swap_cosets()
     check_support_tail()
     check_geometric_moments()
+    check_expansions()
     check_conditioning()
     types = [t for u in range(3, 16) for t in cycle_types(u)]
     assert len(types) == len(set(types)) == 174
@@ -962,7 +1062,18 @@ def one_parameter():
             assert (x==2)==(j==5)
         primes.append(f)
     assert len(primes)==6
-    print("PASS Theorem B: 6 degree-five primes over F2 stay prime over F64")
+    for f in primes:
+        for m in range(1, 31):
+            # Compare the actual root orbits before and after adjoining F64.
+            for step in (m, lcm(m, 6)):
+                orbit = set()
+                x = 2
+                while x not in orbit:
+                    orbit.add(x)
+                    for _ in range(step):
+                        x = square(x, f)
+                assert x == 2 and len(orbit) == 5 // gcd(5, m)
+    print("PASS Theorem B: 6 quintic primes over F2, F64 and 30 changes of constants")
 
 
 def simultaneous():
@@ -991,7 +1102,29 @@ def simultaneous():
         assert len(scalars) == prod(orders)
         assert min(h for h in range(1, e+1) if e % h == 0 and
                    all(x % (e//h) == 0 for x in powers)) == e
-    print("PASS Theorem B: eight simultaneous valuation models, all residues and intermediate degrees")
+        for m in range(1, 2*e + 2):
+            s = gcd(e, m)
+            relative = e // s
+            images = set()
+            splits = {}
+            for js in representatives:
+                v = tuple(a*j % relative for a, j in zip(powers, js))
+                images.add(v)
+                assert (not any(v)) == all(m*j % n == 0 for j, n in zip(js, orders))
+                h = lcm(*(n // gcd(n, j) for n, j in zip(orders, js)))
+                degrees = {b for b in range(1, relative+1) if relative % b == 0
+                           and all(x % (relative//b) == 0 for x in v)}
+                assert min(degrees) == h // gcd(h, m)
+                splits[js] = degrees
+            assert len(images) == prod(n // gcd(n, m) for n in orders)
+            # Test the common splitting condition on the entire subgroup A[h].
+            for h in range(1, e+1):
+                if e % h:
+                    continue
+                common = set.intersection(*(degrees for js, degrees in splits.items()
+                                            if all(h*j % n == 0 for j, n in zip(js, orders))))
+                assert min(common) == h // gcd(h, s)
+    print("PASS Theorem B: eight valuation models, restriction kernels and residual splitting degrees")
 
 
 def threefold():
@@ -1005,6 +1138,34 @@ def threefold():
     # A rational line on the split axis supplies the missing class.
     assert index(rows, 2) == 2 and index(rows + [[1, 0]], 2) == 1
     print(f"PASS Theorem A: {matrix}, discriminant 4, indices 2 and 1")
+
+
+def block_prescriptions():
+    # Enumerate every choice of cycle representatives that the separate
+    # primes might supply. Each fixes the other blocks pointwise.
+    for sizes in [(2,), (3,), (4,), (2, 2), (2, 2, 2)]:
+        unit = tuple(range(sum(sizes)))
+        choices = []
+        start = 0
+        for n in sizes:
+            stop = start + n
+            block = unit[start:stop]
+            for length in sorted({2, n, n-1} - {1}):
+                cycles = []
+                for word in permutations(block, length):
+                    if word[0] != min(word):
+                        continue
+                    g = list(unit)
+                    for x, y in zip(word, word[1:] + word[:1]):
+                        g[x] = y
+                    cycles.append(tuple(g))
+                choices.append(cycles)
+            start = stop
+        for gens in product(*choices):
+            group = generated(gens, unit)
+            assert len(group) == prod(map(factorial, sizes))
+            assert tuple(map(len, blocks(group, len(unit)))) == sizes
+    print("PASS Theorem A: every cycle choice for the five extremal block patterns")
 
 
 def lifts():
@@ -1026,6 +1187,10 @@ def lifts():
 
 
 def descent():
+    # In the Kummer colimit, [a] mod n goes to [a*m/n] mod m.
+    for n in range(1, 25):
+        for m in range(n, 97, n):
+            assert {F(a*(m//n) % m, m) for a in range(n)} == {F(a, n) for a in range(n)}
     for n in range(1, 33):
         for m in range(1, 49):
             phi_sum = sum(sum(gcd(a, j) == 1 for a in range(1, j + 1))
@@ -1033,6 +1198,17 @@ def descent():
             assert phi_sum == len(blocks(generated([tuple((i + m) % n for i in range(n))],
                                                    tuple(range(n))), n))
     print("PASS Theorem C: 1536 periodic rank checks")
+    # Evaluate cyclotomic polynomials at 1 via the divisor identity.
+    values = {}
+    for n in range(2, 257):
+        v, rem = divmod(n, prod(values[i] for i in values if n % i == 0))
+        p = next(i for i in range(2, n+1) if n % i == 0)
+        rest = n
+        while rest % p == 0:
+            rest //= p
+        assert rem == 0 and v == (p if rest == 1 else 1)
+        values[n] = v
+    print("PASS Theorem D: cyclotomic determinant factors through order 256")
     # Involutions (x,y) -> (x, ax-y). Norm kernel generated by (0,1).
     for a in range(-10, 11):
         fixed = (2 // gcd(a, 2), a // gcd(a, 2))
@@ -1067,6 +1243,7 @@ if __name__ == "__main__":
     extremal_bounds()
     schubert()
     threefold()
+    block_prescriptions()
     lifts()
     veronese()
     wild_norms()
