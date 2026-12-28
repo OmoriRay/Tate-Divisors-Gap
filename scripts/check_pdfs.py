@@ -1,5 +1,6 @@
-"""Rebuild and inspect the native PDF 1.5 layout emitted by Tectonic 0.17."""
+"""Rebuild v4.0.0 and inspect the native PDF 1.5 layout emitted by Tectonic 0.17."""
 import argparse
+from hashlib import sha256
 import os
 from pathlib import Path
 import re
@@ -12,11 +13,12 @@ import zlib
 ROOT = Path(__file__).resolve().parents[1]
 PAPER = ROOT / "paper"
 PAGES = 32
-RELEASE_EPOCH = "1798416000"  # 2026-12-28 00:00 UTC
+RELEASE_EPOCH = "1798502400"  # 2026-12-29 00:00 UTC
 TRAILER_ID = re.compile(rb"/ID\[<[a-f0-9]{32}><[a-f0-9]{32}>\]")
 PROBLEMS = re.compile(r"warning:|fatal error|missing character:|multiply defined|rerun to get|duplicate ignored|(?:LaTeX|Package \S+|Class \S+) Warning|Overfull|Underfull|already defined|duplicate (?:anchor|destination)|undefined (?:references|citations)|^!|\berror:|destination with the same identifier", re.I)
 EDITIONS = ("main", "tlms-submission")
 AUTHOR = "omoriray"
+TITLE = "Extremal divisor-product indices, additive transfers and density phase transitions"
 
 
 def extract(path):
@@ -52,8 +54,11 @@ def extract(path):
 
     catalog, = (o for o in objects.values() if b"/Type/Catalog" in o)
     info, = (o for o in objects.values() if b"/Author<" in o)
-    encoded = re.search(rb"/Author<([a-f0-9]+)>", info)[1]
-    assert bytes.fromhex(encoded.decode()).decode("utf-16") == AUTHOR
+    for field, expected in [(b"Author", AUTHOR), (b"Title", TITLE),
+                            (b"Subject", "Preprint v4.0.0, December 29, 2026")]:
+        encoded = re.search(rb"/" + field + rb"<([a-f0-9]+)>", info)[1]
+        assert bytes.fromhex(encoded.decode()).decode("utf-16") == expected, field
+    assert b"/CreationDate(D:20261229000000" in info
     root = ref(catalog, b"Pages")
     pages = list(leaves(root))
     assert len(set(pages)) == len(pages) == PAGES
@@ -72,8 +77,8 @@ def extract(path):
     assert links and set(links) <= targets.keys()
     assert all(targets[f"page.{i}".encode()] == i-1 for i in range(1, PAGES+1))
     uris = sorted(re.findall(rb"/URI\((https://[^)]+)\)", b"\n".join(objects.values())))
-    assert len(uris) == 3
-    title = re.search(rb"/Title<([a-f0-9]+)>", info)[1]
+    assert uris == [b"https://arxiv.org/abs/1204.0379",
+                    b"https://sites.ualberta.ca/~karpenko/publ/csug22.pdf"]
 
     # Decode Latin Modern prose with the embedded Unicode maps. Compare
     # the entire page commands too, including Type 1 math and positioning.
@@ -96,10 +101,10 @@ def extract(path):
         texts.append("".join(text))
         assert len(texts[-1]) > 300 and "??" not in texts[-1], page
     assert AUTHOR.upper() + "Abstract." in texts[0]
-    assert "December28,2026(v3.0.0)" in texts[0]
-    assert re.findall(r"Theorem([A-Z])\([A-Z]", "".join(texts)) == list("ABCD")
-    assert "References" in texts[-1] and "[13]" in texts[-1] and len(texts[-1]) > 1200
-    return texts, commands, targets, links, uris, title
+    assert "December29,2026(v4.0.0)" in texts[0]
+    assert re.findall(r"Theorem([A-Z])\([A-Z]", "".join(texts)) == list("ABC")
+    assert "References" in texts[-1] and "[5]" in texts[-1] and len(texts[-1]) > 1200
+    return texts, commands, targets, links, uris
 
 
 def compile_edition(name):
@@ -147,6 +152,7 @@ if __name__ == "__main__":
     options = parser.parse_args()
     # xdvipdfmx includes the job name in the trailer ID. Check both builds
     # before distributing a single verified byte stream under both names.
+    assert (PAPER / "main.tex").read_bytes() == (PAPER / "tlms-submission.tex").read_bytes()
     builds = [compile_edition(name) for name in EDITIONS]
     canonical, layout = builds[0]
     for data, fresh in builds:
@@ -154,9 +160,11 @@ if __name__ == "__main__":
         assert len(TRAILER_ID.findall(data)) == 1
         assert TRAILER_ID.sub(b"", data) == TRAILER_ID.sub(b"", canonical)
     paths = [PAPER / (name + ".pdf") for name in EDITIONS]
+    if options.build:
+        paths[0].write_bytes(canonical)
+        shutil.copyfile(*paths)
     for path in paths:
-        if options.build:
-            path.write_bytes(canonical)
         assert extract(path) == layout, f"Stale or inconsistent PDF: {path}"
     assert paths[0].read_bytes() == paths[1].read_bytes()
+    print("SHA-256:", sha256(paths[0].read_bytes()).hexdigest())
     print("PASS both PDFs match independent rebuilds and are byte-identical")

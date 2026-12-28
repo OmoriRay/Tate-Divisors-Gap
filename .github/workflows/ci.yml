@@ -1,16 +1,17 @@
-# v3.0.0 | 2026-12-28 | omoriray
-name: Preprint checks
+# v4.0.0 | 2026-12-29 | omoriray
+name: Preprint v4.0.0 - Theorems A-C
 on: [push, pull_request]
 permissions:
   contents: read
 jobs:
   verify:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.13"
+          python-version: "3.10"
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
@@ -23,4 +24,5 @@ jobs:
           echo "1a715688baf591e650c8aeb160ae934e181685eecbb38b317de30b269ac5d606  $archive" | sha256sum --check
           tar -xzf "$archive" tectonic
           echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
-      - run: node .github/check.mjs
+      - name: Verify certificates, references, metadata and both native builds
+        run: node .github/check.mjs

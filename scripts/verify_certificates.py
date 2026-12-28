@@ -1,4 +1,4 @@
-"""Finite verification for v3.0.0 (2026-12-28). Python 3.10+, no dependencies."""
+"""Finite verification for v4.0.0 (2026-12-29). Python 3.10+, no dependencies."""
 from collections import Counter, defaultdict
 from fractions import Fraction as F
 from functools import cache
@@ -90,8 +90,8 @@ def index(rows, rank):
     return result
 
 
-def smith(matrix, boundary=None):
-    """Smith pivots by unimodular operations. Track inverse column moves on d0."""
+def smith(matrix):
+    """Smith pivots by unimodular operations."""
     a = [list(row) for row in matrix]
     diag = []
     while a and a[0]:
@@ -103,8 +103,6 @@ def smith(matrix, boundary=None):
         a[0], a[i] = a[i], a[0]
         for row in a:
             row[0], row[j] = row[j], row[0]
-        if boundary is not None:
-            boundary[0], boundary[j] = boundary[j], boundary[0]
         while True:
             if a[0][0] < 0:
                 a[0] = [-x for x in a[0]]
@@ -123,13 +121,9 @@ def smith(matrix, boundary=None):
                     q = a[0][j] // p
                     for row in a:
                         row[j] -= q * row[0]
-                    if boundary is not None:
-                        boundary[0] = [x + q*y for x, y in zip(boundary[0], boundary[j])]
                     if a[0][j]:
                         for row in a:
                             row[0], row[j] = row[j], row[0]
-                        if boundary is not None:
-                            boundary[0], boundary[j] = boundary[j], boundary[0]
                         break
                 else:
                     bad = next((r for r in a[1:] if any(x % p for x in r)), None)
@@ -137,8 +131,6 @@ def smith(matrix, boundary=None):
                         break
                     a[0] = [x + y for x, y in zip(a[0], bad)]
         diag.append(p)
-        if boundary is not None:
-            assert not any(boundary.pop(0))  # d1 d0 = 0
         a = [row[1:] for row in a[1:]]
     assert all(y % x == 0 for x, y in zip(diag, diag[1:]))
     return diag
@@ -154,6 +146,41 @@ def factors(values):
     return out
 
 
+def check_closure(group, monomials):
+    """Test iteration on orbit bases at every subgroup of a finite example."""
+    basis, divisor = {}, {}
+    for h in subgroups(group):
+        basis[h], divisor[h] = [], {}
+        for m in monomials:
+            if m in divisor[h]:
+                continue
+            orbit = {move(g, m) for g in h}
+            kernel = sum(all(not a or g[i] == i for i, a in enumerate(m)) for g in h)
+            b = len(h) // (len(orbit) * kernel)
+            divisor[h].update(dict.fromkeys(orbit, b))
+            basis[h].append((orbit, b))
+
+    # Multiply scaled orbit sums, dropping terms in the monomial ideal.
+    for h, rows in basis.items():
+        for (left, a), (right, b) in combinations_with_replacement(rows, 2):
+            coeffs = Counter(tuple(i+j for i, j in zip(x, y)) for x in left for y in right)
+            for m, count in coeffs.items():
+                if m in monomials:
+                    assert count*a*b % divisor[h][m] == 0
+        for k in basis:
+            if not k < h:
+                continue
+            reps = list(cosets(h, k))
+            for orbit, b in basis[k]:
+                counts = Counter(move(g, m) for g in reps for m in orbit)
+                assert all(count*b % divisor[h][m] == 0 for m, count in counts.items())
+            assert all(divisor[h][m] % divisor[k][m] == 0 for m in monomials)
+        for g in group:
+            inv = tuple(g.index(i) for i in range(len(g)))
+            conjugate = frozenset(compose(g, compose(x, inv)) for x in h)
+            assert all(divisor[conjugate][move(g, m)] == b for m, b in divisor[h].items())
+
+
 def verify_group(group, caps, weights=None, forbidden=()):
     # Extra permuted positions beyond len(caps) model a nonfaithful action.
     n = len(caps)
@@ -166,8 +193,10 @@ def verify_group(group, caps, weights=None, forbidden=()):
 
     big = blocks(group, n)
     basis = defaultdict(list)
-    for m in product(*(range(c + 1) for c in caps)):
-        if survives(m) and min(move(g, m) for g in group) == m:
+    monomials = {m for m in product(*(range(c + 1) for c in caps)) if survives(m)}
+    check_closure(group, monomials)
+    for m in sorted(monomials):
+        if min(move(g, m) for g in group) == m:
             basis[sum(a*w for a, w in zip(m, weights))].append(m)
     all_rows = defaultdict(list)
     count = 0
@@ -233,7 +262,8 @@ def transfers():
               (s3, (2,) * 3, (2,) * 3, ((1, 1, 1),)),
               (s3, (0, 0, 0), (3, 3, 3))]
     subgroup_counts, degrees = zip(*(verify_group(*case) for case in cases))
-    print(f"PASS Theorem A: {sum(subgroup_counts)} subgroup cases, {sum(degrees)} degree lattices")
+    assert (sum(subgroup_counts), sum(degrees)) == (110, 79)
+    print(f"PASS Theorem A: {sum(subgroup_counts)} subgroup cases, {sum(degrees)} degree lattices and iteration closure")
 
 
 def compositions(n, d):
@@ -398,6 +428,50 @@ def labelled_groups(n):
     return p, sorted(known), len(reps)
 
 
+def restricted_extrema(n, p, scores, second):
+    # Enumerate the cyclic subgroup of each permutation, retaining one generator.
+    position = {g: i for i, g in enumerate(p)}
+    generators = {}
+    for g in p:
+        h, power = 1, g
+        while power != p[0]:
+            h |= 1 << position[power]
+            power = compose(power, g)
+        generators[h] = g
+    assert generators.keys() <= scores.keys()
+    assert len(generators) == (2, 5, 17, 67, 362, 2039)[n-2]
+    cyclic_max = max(scores[h] for h in generators)
+    exponent = dict(finite_coefficients((2,)))[n][0]
+    assert cyclic_max == (3 if n == 3 else 2**exponent)
+    winners = [h for h in generators if scores[h] == cyclic_max]
+    moved = 3 if n == 3 else 2
+    assert len(winners) == comb(n, moved)
+    seen = set()
+    for h, g in generators.items():
+        sizes = tuple(sorted(map(len, blocks([p[i] for i in indices(h)], n))))
+        if sizes not in seen:
+            group = [p[i] for i in indices(h)]
+            assert scores[h] == pattern_order(group, n, n)
+            assert scores[h] == prod(b for _, b in multipliers(group, n, n))
+            seen.add(sizes)
+        assert (scores[h] == cyclic_max) == (sum(i != j for i, j in enumerate(g)) == moved)
+    assert len(seen) == (2, 3, 5, 7, 11, 15)[n-2]
+
+    abelian = set()
+    for h in scores:
+        group = [p[i] for i in indices(h)]
+        if all(compose(g, x) == compose(x, g) for i, g in enumerate(group) for x in group[:i]):
+            abelian.add(h)
+    assert len(abelian) == (2, 5, 21, 87, 612, 3649)[n-2]
+    assert generators.keys() <= abelian
+    abelian_max = max(scores[h] for h in abelian)
+    assert abelian_max == {2: 2, 3: 3, 4: 64}.get(n, second)
+    if n >= 5:
+        assert all(h in abelian for h in scores if scores[h] == second)
+    print(f"PASS Theorem A: d={n}, abelian={len(abelian)}, max={abelian_max}, "
+          f"cyclic={len(generators)}, max={cyclic_max}, winners={len(winners)}")
+
+
 def extrema():
     assert factors([4, 6, 9]) == [1, 6, 36]
     for n, count, classes, target in (
@@ -453,6 +527,8 @@ def extrema():
                 print("PASS Theorem A: S5:", score, spectrum)
             by_index[score].append((h, spectrum))
         best, second = sorted(by_index, reverse=True)[:2]
+        scores = {h: value for value, groups in by_index.items() for h, _ in groups}
+        restricted_extrema(n, p, scores, second)
         winners = []
         for h, spectrum in by_index[best]:
             moved = {j for i in indices(h) for j in range(n) if p[i][j] != j}
@@ -668,20 +744,19 @@ def check_conditioning():
     print("PASS Theorem A: Conditioning estimates and first-order coefficients: OK")
 
 
-def check_type_bounds(lengths, w, v, baseline, d):
-    """w is an upper bound for the log-weighted score, v for the unweighted one."""
-    u = sum(lengths)
-    key = (d, lengths)
-    assert w < baseline or (d is None and lengths == DOUBLE), key
-    if lengths == (3,):
-        assert w < F(7, 8) * baseline, key
-    if u >= 4 and lengths != DOUBLE and key not in EXCEPTIONS:
-        assert w < baseline / 2 or (d is None and lengths == TRIPLE), key
-    if u >= 7:
-        assert u * v < F(15, 8) * baseline, key
+def check_slacks(rows, expected):
+    """Check all domain sizes, exact minima and the complete lists of witnesses."""
+    assert rows.keys() == expected.keys()
+    for label, (count, minimum, *witnesses) in expected.items():
+        values = rows[label]
+        least = min(values.values())
+        where = sorted(key for key, value in values.items() if value == least)
+        assert (len(values), least, where) == (count, minimum, witnesses), (label, least, where)
+        print(f"PASS Theorem A: {label}, {count} cases, minimum {least} at {where}")
 
 
 def check_infinite_and_large_d(types):
+    rows = defaultdict(dict)
     baseline = 4 * LIMIT_P / 3
     assert baseline == F(1, 9) and LOWER_3 * LIMIT_Q > LIMIT_P / 3
     d = START
@@ -690,14 +765,30 @@ def check_infinite_and_large_d(types):
         fixed = F(1, prod(2**i - 1 for i in lengths))
         w = fixed * sum(F(i, 2**i) * log_cap(i) for i in lengths)
         v = fixed * sum(F(i, 2**i) for i in lengths)
-        check_type_bounds(lengths, w, v, baseline, None)
+        assert w <= baseline and (w == baseline) == (lengths == DOUBLE)
+        if u >= 4 and lengths != DOUBLE:
+            assert w <= baseline/2 and (w == baseline/2) == (lengths == TRIPLE)
+        if u >= 7:
+            assert u*v < 15*baseline/8
         if lengths in (DOUBLE, TRIPLE):
             assert w == v == (baseline if lengths == DOUBLE else baseline / 2)
             continue  # Handled by the strict savings in check_conditioning.
         factor = (1 - F(3, 4 * (d - 3))) * prod(
             1 - F(1, 2 * (d - i)) for i in range(3, u + 1)
         )
-        check_type_bounds(lengths, w, v, baseline * factor, START)
+        rows["E-9w"][lengths] = factor - 9*w
+        if lengths == (3,):
+            rows["7E/8-9w"][lengths] = 7*factor/8 - 9*w
+        if u >= 4:
+            rows["E-18w"][lengths] = factor - 18*w
+        if u >= 7:
+            rows["15E/8-9uv"][lengths] = 15*factor/8 - 9*u*v
+    check_slacks(rows, {
+        "E-9w": (172, F(568331, 2634520), (3,)),
+        "7E/8-9w": (1, F(1945973, 21076160), (3,)),
+        "E-18w": (171, F(217754823, 6407152640), (2, 3)),
+        "15E/8-9uv": (165, F(690255241671277, 28268117270986752), (2,)*4),
+    })
     print(f"PASS Theorem A: Limit and d >= {START}: {len(types)} cycle types with 3 <= u <= 15")
 
 
@@ -744,37 +835,88 @@ def check_finite_degrees(types):
     assert sorted(multipliers) == [1, 1, 2, 2, 24]
     assert (p[4], q[4], 2**p[4] * 3**q[4], prod(multipliers)) == (4, 1, 48, 96)
     assert [(p[d], q[d]) for d in (5, 6, 7)] == [(13, 3), (46, 11), (166, 39)]
+    rows = defaultdict(dict)
     for d in range(5, START):
-        assert 12 * p[d] >= comb(2 * d - 1, d), d
-        assert LOWER_3 * q[d] > F(p[d], 3), d
-        baseline = F(4 * p[d], 3)
-        assert baseline > p[d]+r[d] > baseline * (F(49, 50) if d >= 8 else F(9, 10))
-    checked = 0
-    special = {}
+        a, c = p[d], q[d]
+        base, target = F(4*a, 3), a+r[d]
+        rows["12A-N"][d] = 12*a - comb(2*d-1, d)
+        rows["19C/12-A/3"][d] = LOWER_3*c - F(a, 3)
+        rows["7l/8-24C/5"][d] = 7*base/8 - 3*UPPER_3*c
+        rows["l-U"][d] = base - target
+        rows["U-9l/10"][d] = target - 9*base/10
+        if d >= 8:
+            rows["U-49l/50"][d] = target - 49*base/50
     for lengths in types:
+        u = sum(lengths)
         costs = [i * log_cap(i) for i in lengths]
         for d, coeffs in finite_coefficients(lengths):
             if d < 5:
                 continue
+            key = d, lengths
             w = sum(c * a for c, a in zip(costs, coeffs))
             v = sum(i * a for i, a in zip(lengths, coeffs))
-            check_type_bounds(lengths, w, v, F(4 * p[d], 3), d)
-            assert w < p[d] + r[d]
+            base, target = F(4*p[d], 3), p[d]+r[d]
+            rows["l-w"][key] = base - w
+            rows["U-w"][key] = target - w
+            if u >= 4 and lengths != DOUBLE and key not in EXCEPTIONS:
+                rows["l/2-w"][key] = base/2 - w
+            if u >= 7:
+                rows["15l/8-uv"][key] = 15*base/8 - u*v
             if lengths == (4,) and d <= 7:
                 total = 2*p[d] + 6*UPPER_3*q[d] + w
-                assert total == F({5: 314, 6: 1108, 7: 3932}[d], 5) < 4*(p[d]+r[d])
+                assert total == F({5: 314, 6: 1108, 7: 3932}[d], 5)
+                rows["four-cycle"][key] = 4*target - total
             if lengths == TRIPLE:
-                total = 2*p[d] + 8*r[d] + w
-                assert total <= 4*(p[d]+r[d])
-                assert (total == 4*(p[d]+r[d])) == (d == 6)
-            if d == 6 and lengths in (DOUBLE, TRIPLE):
-                special[lengths] = w
-            checked += 1
-    assert (p[6], special[DOUBLE] / 4, special[TRIPLE] / 6) == (46, 14, 6)
-    assert (2 * p[6], special[DOUBLE], special[TRIPLE]) == (92, 56, 36)
+                gap = 4*target - (2*p[d] + 8*r[d] + w)
+                rows["three swaps"][key] = gap
+                if d > 6:
+                    rows["three swaps strict"][key] = gap
+            if key in EXCEPTIONS:
+                assert w == {5: 12, 6: 36}[d]
+    assert (p[6], r[6]) == (46, 14)
     assert F(3 * 92 + 3 * 56 + 36, 8) == 60 < F(4 * p[6], 3)
-    assert checked == sum(START - max(5, sum(t)) for t in types) == 15266
-    print(f"PASS Theorem A: 5 <= d < {START}: {checked} degree/type pairs; d=4 sharpness: OK")
+    check_slacks(rows, {
+        "12A-N": (95, 30, 5),
+        "19C/12-A/3": (95, F(5, 12), 5),
+        "7l/8-24C/5": (95, F(23, 30), 5),
+        "l-U": (95, F(4, 3), 5, 6),
+        "U-9l/10": (95, F(2, 5), 5),
+        "U-49l/50": (92, F(14, 15), 8),
+        "l-w": (15266, F(44, 15), (5, (3,))),
+        "U-w": (15266, F(8, 5), (5, (3,))),
+        "l/2-w": (15074, F(2, 3), (5, (4,))),
+        "15l/8-uv": (14415, 245, (8, (2,)*4)),
+        "four-cycle": (3, F(6, 5), (5, (4,))),
+        "three swaps": (94, 0, (6, TRIPLE)),
+        "three swaps strict": (93, 72, (7, TRIPLE)),
+    })
+
+
+def check_cyclic_bounds(types):
+    assert 256*12**3 < 3**12 and 13**3 < 3*12**3
+    short = 1/(1-F(7, 108))
+    medium = 1/(1-F(12, 98))
+    assert short == F(108, 101) and medium == F(49, 43)
+    assert short/9 < F(1, 8) and short/18 < F(1, 16)
+    assert (medium*F(7, 4))**2 < F(3**7, 16**2)
+    pairs = dict(finite_coefficients((2,)))
+    rows = defaultdict(dict)
+    for lengths in types:
+        if sum(lengths) > 11:
+            continue
+        inv = max(lengths) == 2
+        if sum(lengths) < 6 and not inv:
+            limit = sum(F(i, 2**i) for i in lengths) / prod(2**i-1 for i in lengths)
+            assert short * limit < F(1, 16)
+        for d, coeffs in finite_coefficients(lengths):
+            if 5 <= d < 60:
+                v = sum(i * a for i, a in zip(lengths, coeffs))
+                name = "cyclic involutions" if inv else "cyclic higher orders"
+                rows[name][d, lengths] = (1+inv)*pairs[d][0] - v
+    check_slacks(rows, {
+        "cyclic involutions": (211, 14, (5, DOUBLE)),
+        "cyclic higher orders": (2550, 4, (5, (3,))),
+    })
 
 
 def extremal_bounds():
@@ -793,6 +935,7 @@ def extremal_bounds():
     assert len(types) == len(set(types)) == 174
     check_infinite_and_large_d(types)
     check_finite_degrees(types)
+    check_cyclic_bounds(types)
     cross_check_coefficients(types)
 
 
@@ -824,307 +967,202 @@ def schubert():
     print("PASS Theorem A: two Grassmannian slots, all nine degrees by Pieri multiplication")
 
 
-def galois_lattices(group):
-    elements = sorted(group)
-    n = len(elements)
-    regular = {g: [elements.index(compose(g, h)) for h in elements] for g in elements}
-    # A4 has no subgroup of index two, so its sign representation is trivial.
-    positive = next((h for h in subgroups(group) if len(h)*2 == n), group)
-    sign = {g: [[1 if g in positive else -1]] for g in elements}
-    perm, aug, dual = {}, {}, {}
-    for g, action in regular.items():
-        p = [[int(i == j) for j in action] for i in range(n)]
-        perm[g] = p
-        # Augmentation basis e_j-e_last. In the dual, e_last = -sum(e_i).
-        aug[g] = [[row[j] - row[-1] for j in range(n-1)] for row in p[:-1]]
-        dual[g] = [[row[j] - p[-1][j] for j in range(n-1)] for row in p[:-1]]
-    return perm, sign, aug, dual
+HALF = F(1, 2)
+SMALL = F(1, 10)
+FIFTH = F(1, 5)
+CUT = F(9, 25)
+TAIL = 52
 
 
-def h1(action, group):
-    # Normalized inhomogeneous cochains. Encode f(gh)-f(g)-g f(h) = 0.
-    unit, *rest = sorted(group)
-    r = len(action[unit])
-    offsets = {g: i*r for i, g in enumerate(rest)}
-    d0 = [[x - int(i == j) for j, x in enumerate(row)]
-          for g in rest for i, row in enumerate(action[g])]
-    prediction = smith(d0)
-    d1 = []
-    for g, h in product(rest, repeat=2):
-        gh = compose(g, h)
-        for i in range(r):
-            row = [0] * (len(rest)*r)
-            if gh != unit:
-                row[offsets[gh]+i] += 1
-            row[offsets[g]+i] -= 1
-            for j, x in enumerate(action[g][i]):
-                row[offsets[h]+j] -= x
-            d1.append(row)
-    # Track an integral basis of ker d1, then divide by im d0 in that basis.
-    smith(d1, d0)
-    actual = smith(d0)
-    assert len(actual) == len(d0) and actual == prediction
-    return tuple(x for x in actual if x > 1)
+def bracket_log(n):
+    """Natural log via the odd series, including an upper bound on its tail."""
+    y = F(n - 1, n + 1)
+    a = 2 * sum(y**i / i for i in range(1, 161, 2))
+    return a, a + 2 * y**161 / (161 * (1 - y*y))
 
 
-def generator_words(gens, unit):
-    paths = [unit]
-    words = {unit: ()}
-    for a in paths:
-        for i,b in enumerate(gens):
-            c = compose(a,b)
-            if c not in words:
-                paths.append(c)
-                words[c] = words[a]+(i,)
-    return words
+def check_candidates():
+    assert 2**19 < 3**12 and 3**5 < 2**8
+    # h_n / h_{n-2} and the bound F < 7/5.
+    assert 2 * F(1, 4) < 1  # 2 t(1-t)(1-t^2) < 1
+    assert 3**2 < 4*4 and 1 + UPPER_3/4 == F(7, 5)
+    assert 2 / (1 + F(2, 5)) > F(7, 5)
+    t = F(2, 5)
+    assert (1+t)*(1+t+t*t) > 2 and t*(1+t+t*t) > 1-t
+    # The two comparisons for S_3 x P_1.
+    assert 1 - UPPER_3*HALF - (UPPER_3-1)*HALF**2 > 0
+    assert HALF*(1+HALF+HALF**2) + LOWER_3*HALF**2*(1-F(3, 5)**2) > 1
+    assert F(3, 5)*(1+F(3, 5)+F(3, 5)**2) > 1
+
+    # S_3 versus P_3 on (0,1/2], and S_3 versus P_2 on [1/2,1).
+    assert 6/(1+HALF)**3 > UPPER_3*(4*HALF**2+2*HALF**3+HALF**4-1)
+    assert LOWER_3*HALF*(1+HALF)**2 > 1+HALF+HALF**2
+    assert LOWER_3 > 1 and 2*LOWER_3 > 1
+    l2, u2 = bracket_log(2)
+    l3, u3 = bracket_log(3)
+    digits = "49612991428408881179"
+    left = F(int(digits), 10**len(digits))
+    right = left + F(1, 10**len(digits))
+
+    def gap(x, lam):
+        return 1 + lam*x*(1-x*x)/(1+x+x*x) - 3/(1+x)**2
+
+    assert F(99, 200) < left < right < HALF
+    assert gap(left, u3/l2) < 0 < gap(right, l3/u2)
+    print("PASS Theorem B: Candidates and switch: 0." + digits + " < t_* < 0." + str(int(digits)+1))
 
 
-def characters(G, q):
-    one = min(G)
-    gens, words = [], {one:()}
-    for x in sorted(G):
-        if x not in words:
-            gens.append(x)
-            words = generator_words(gens, one)
-    for v in product(range(q), repeat=len(gens)):
-        f = {a:sum(v[j] for j in w)%q for a,w in words.items()}
-        if all((f[compose(a,b)]-f[a]-f[b])%q==0 for a in G for b in gens):
-            yield f
+def exp_lower(x):
+    assert x >= 0
+    return sum(x**j / factorial(j) for j in range(13))
 
 
-def sylow_tests(group, lattices, result):
-    # Natural H^1 coordinates: zero for permutation, sign modulo two when
-    # nontrivial, augmentation modulo subgroup order and characters for J.
-    # On the first three, restriction is reduction and conjugation is trivial.
-    sign = lattices[1]
-    subs = list(subgroups(group))
-    inverse = {a: tuple(map(a.index, range(len(a)))) for a in group}
+def check_long_codes():
+    # The minorant (1-t)(1+t^2/3)(1+x+x^2/2), x=t/2-t^2/3,
+    # decreases: log derivative <= -1 + 1/3 + 1/2.
+    assert -1 + F(1, 3) + HALF < 0
+    for lo, hi, length, z in (
+        (F(0), F(1, 3), F(4), F(7, 5)),
+        (F(1, 3), F(11, 25), F(11, 2), F(5, 4)),
+        (F(11, 25), HALF, F(6), F(5, 4)),
+    ):
+        assert 4*(1+lo)*(1+lo**2/3) >= length >= 2 > z > 1
+        # Tangent at z lies above the curve at the right endpoint.
+        assert (z*z - (z-1)*length) * exp_lower(length-z) > length
+        x = hi/2 - hi**2/3
+        lower = (1-hi)*(1+hi**2/3)*(1+x+x*x/2)
+        assert (z*z - (z-1)*length/2) < lower * exp_lower(z-1)
+    print("PASS Theorem B: Long binary codes: all three tangent bounds passed")
 
-    def orders(h):
-        return 1, 2 if any(sign[x][0][0] == -1 for x in h) else 1, len(h)
 
-    checked = 0
-    for p in (2, 3):
-        if len(group) % p:
+def correction(m):
+    return max(m-6, 0)*(m+2)
+
+
+def check_cycle_constants():
+    # The small-orbit order estimate is shared with Theorem A.
+    assert factorial(8) < 2**(7 + correction(7))
+    assert 2*7-2 >= 7+2
+    # Ratios after l=7 for D(l), and after i=3 for log_2 i.
+    assert correction(7) == 9 and correction(8) == 20
+    assert correction(9) == 33 and correction(9)*F(11, 20) < correction(8)
+    assert correction(8)*HALF == 10 and 3*HALF < 2
+    assert 4**3 <= 3**4 and F(4, 3)*F(11, 20) < 1 and UPPER_3*F(11, 20) < 1
+    # Sparse tail. At q=sqrt(2/t), D(m) q^{-m} peaks at m=7.
+    assert 2*SMALL <= 1
+    assert correction(8)**2 * SMALL / 2 < correction(7)**2
+    # e < 11/4 from the factorial series through degree 3, then a geometric tail.
+    assert sum(F(1, factorial(j)) for j in range(4)) + F(1, 24)/(1-F(1, 5)) < F(11, 4)
+    assert (F(11, 4)*9)**2 * SMALL**3 / 2**7 < F(3, 40)**2
+    assert (1-UPPER_3*SMALL)*(1-2*SMALL)-F(3, 40) > HALF + F(5, 6)*SMALL
+    # Dense estimates: t^2 rho <= 1/10 follows by maximizing at t^2=1-t.
+    # At this point 10 t^2(1-t) <= 1+t iff 19 <= 31 t.
+    assert F(19, 31)**2+F(19, 31) < 1
+    assert F(1, 10) <= F(11, 20)**2/3
+    for m in (7, 8):
+        assert correction(m)*F(11, 20)**(m-2) < 1
+        assert (m+2)**2 < 3**(m-2)
+    for m in (9, 10):
+        assert (m+2*(2**(m//2)-1))**2 < 3**(m-2)
+    assert 5**2 < 3**3 and 6**2 < 3**4
+    assert (4*2*F(11, 20)**2)/3 < 1 and 2*UPPER_3/4 < 1
+    # Upper tail for the interval test, in steps of one moved letter.
+    assert (TAIL+1)**4 * F(9, 11) < TAIL**4
+    print("PASS Theorem B: Cycle constants: sparse, dense and large-motion bounds passed")
+
+
+def correction_caps(t):
+    """D_u(t) for 0 <= u < TAIL. Count subsets by their number of cycles."""
+    caps = [F(0)]*7 + [9*t**5]
+    marks = [0] + [10*t**5]*3 + [
+        correction(2*j)*t**(2*j-2) for j in range(4, TAIL//2)
+    ]
+    for n in range(4, TAIL//2):
+        cap = sum(comb(n, j)*marks[j] for j in range(1, n+1))
+        caps.extend((cap, cap))
+    return caps
+
+
+def cycle_bounds(lo, hi):
+    """Upper endpoints on the entire closed interval, in units of p."""
+    r = (1-lo)/(1+lo)
+    a = 1/(1+lo)
+    e3_over_rho = (1-lo**2)/(1+lo+lo**2)
+    e4_over_rho2 = (1-lo**2)/(1+lo**2)
+    # The factor two lets us charge the correction only outside the Young subgroup.
+    caps = [2*d for d in correction_caps(hi)]
+    powers = [r**j for j in range(TAIL//2)]
+    tail = (5*TAIL + 2*TAIL**2 * hi**2)*powers[TAIL//2-1]
+
+    # Involutions with j swaps, and one 3-cycle plus j swaps.
+    swaps = [F(0)] + [powers[j-1]*(2*j+caps[2*j]) for j in range(1, TAIL//2)]
+    triples = [
+        powers[j]*e3_over_rho*(2*j + 3*UPPER_3*hi + caps[2*j+3])
+        for j in range((TAIL-2)//2)
+    ] + [tail]
+    # At least four letters in cycles of length >= 3.
+    long = max(tail, max(
+        powers[u//2-1]*(a if u % 2 else 1)*e4_over_rho2 *
+        (max(u-4+8*hi**2, u-6+6*UPPER_3*hi) + caps[u])
+        for u in range(4, TAIL)
+    ))
+    noninv = max(long, max(triples))
+    double = max(tail, max(swaps[2:]))
+    three = max(tail, max(swaps[3:]))
+    # The centralizer of an isolated 3-cycle: average over its three powers.
+    one = (swaps[1]+2*triples[1])/3
+    rest = max(noninv, max((swaps[j]+2*triples[j])/3 for j in range(2, len(swaps))))
+    return double, three, long, noninv, one, rest
+
+
+def interval_margins(lo, hi):
+    j, k, l, n, one, rest = cycle_bounds(lo, hi)
+    # Each c(P_i)/p decreases in t. At least one optimal index is in this range.
+    target = max(i/(1+hi)**(i-1) for i in range(3, 11))
+    v0, v1 = max(2, j, n), max(j, n)
+    margins = {"no 3-cycle": target - (3*max(j, l)+l)/4}
+    if hi <= FIFTH:
+        margins["3-cycle"] = target - (2*v0+n)/3
+    elif hi <= CUT:
+        margins["few inverters"] = target - (5*v0+4*n)/9
+        margins["isolated triple"] = target - (v1+max(rest, (one+rest)/2))/2
+    else:
+        margins["no swaps"] = target - (2*v1+n)/3
+        margins["coset parity"] = target - (v1+max(k, n))/2
+    return margins
+
+
+def check_intervals():
+    pending = [(SMALL, FIFTH, 0), (FIFTH, CUT, 0), (CUT, HALF, 0)]
+    counts = {}
+    deepest = 0
+    leaves = []
+    while pending:
+        lo, hi, depth = pending.pop()
+        margins = interval_margins(lo, hi)
+        if min(margins.values()) > 0:
+            assert all(isinstance(x, F) for x in margins.values())
+            leaves.append((lo, hi, margins))
+            for label in margins:
+                counts[label] = counts.get(label, 0)+1
+            deepest = max(deepest, depth)
             continue
-        q = p
-        while len(group) % (p*q) == 0:
-            q *= p
-        global_chars = list(characters(group, q))
-        assert len(global_chars) == gcd(prod(result[3]), q)
-        for v in (h for h in subs if len(h) == q):
-            checked += 1
-            basis = sorted(v)
-            # Enumerate every intersection V cap aVa^-1.
-            pairs = [(x, y) for a in group for x in v
-                     if (y := compose(inverse[a], compose(x, a))) in v]
-            local = list(characters(v, q))
-            stable = {tuple(f[x] for x in basis) for f in local
-                      if all(f[x] == f[y] for x, y in pairs)}
-            image = {tuple(f[x] for x in basis) for f in global_chars}
-            assert stable == image and len(local) == prod(h1(lattices[3], v))
-            if (len(group), p) in ((6, 3), (12, 2)):
-                assert len(stable) == 1 < len(local)
-            for i, modulus in enumerate(orders(v)):
-                assert prod(h1(lattices[i], v)) == modulus
-                assert set(range(modulus)) == {x % modulus for x in range(orders(group)[i])}
-    assert checked == {4: 1, 6: 4, 8: 1, 12: 5}[len(group)]
-    return checked
-
-
-def noncyclic():
-    unit = tuple(range(4))
-    v4 = generated([(1, 0, 3, 2), (2, 3, 0, 1)], unit)
-    s3 = frozenset(permutations(range(3)))
-    d4 = generated([(1, 2, 3, 0), (0, 3, 2, 1)], unit)
-    # With trivial F2 coefficients all coboundaries vanish.
-    assert sum(all(f[compose(g, h)] == (f[g] ^ f[h]) for g, h in product(v4, repeat=2))
-               for f in (dict(zip(sorted(v4), v)) for v in product(range(2), repeat=4))) == 4
-    a4 = generated([(1, 2, 0, 3), (1, 0, 3, 2)], unit)
-    for name, group, dual_expected, invisible in (
-            ("V4", v4, (2, 2), 2), ("S3", s3, (2,), 1), ("D4", d4, (2, 2), 2),
-            ("A4", a4, (3,), 2)):
-        n = len(group)
-        lattices = galois_lattices(group)
-        result = [h1(action, group) for action in lattices]
-        assert result == [(), () if name == "A4" else (2,), (n,), dual_expected]
-        # Under the connecting homomorphism, 1 maps to g -> g e_last - e_last.
-        # Test its multiples for being coboundaries on each cyclic subgroup.
-        aug = lattices[2]
-        unseen = set(range(n))
-        for c in {generated([g], min(group)) for g in group}:
-            assert h1(aug, c) == ((len(c),) if len(c) > 1 else ())
-            boundary = [[x - int(i == j) for j, x in enumerate(row)]
-                        for g in sorted(c) for i, row in enumerate(aug[g])]
-            cycle = [row[-1] for g in sorted(c) for row in lattices[0][g][:-1]]
-            base = smith(boundary)
-            kernel = {k for k in range(n)
-                      if smith([r + [k*x] for r, x in zip(boundary, cycle)]) == base}
-            assert kernel == set(range(0, n, len(c)))
-            unseen &= kernel
-        assert len(unseen) == invisible
-        checked = sylow_tests(group, lattices, result)
-        print(f"PASS Theorem D: {name} Smith H1 permutation/sign/I/J = {result}, "
-              f"cyclic kernel {invisible}, stable sets = images for {checked} Sylows")
-
-
-def wild_norms():
-    """F_p[x]/f, actual norms of nonconstant polynomials over this field."""
-    for p, e, lower in [(2,2,[1,1]), (2,4,[1,1,0,0]), (2,6,[1,1,0,0,0,0]),
-                        (3,3,[1,2,0])]:
-        q = p**e
-        digits = [tuple((i//p**j)%p for j in range(e)) for i in range(q)]
-        def encode(v):
-            return sum((a%p)*p**j for j,a in enumerate(v))
-        @cache
-        def plus(i,j):
-            return encode(a+b for a,b in zip(digits[i],digits[j]))
-        @cache
-        def times(i,j):
-            v = [0]*(2*e-1)
-            for a,x in enumerate(digits[i]):
-                for b,y in enumerate(digits[j]):
-                    v[a+b] += x*y
-            for a in reversed(range(e-1)):
-                for b,x in enumerate(lower):
-                    v[a+b] -= v[e+a]*x
-            return encode(v[:e])
-        def frob(i):
-            return times(i,i) if p==2 else times(times(i,i),i)
-        assert all({times(i,j) for j in range(q)} == set(range(q)) for i in range(1,q))
-        def pmul(u,v):
-            z = [0]*(len(u)+len(v)-1)
-            for a,x in enumerate(u):
-                for b,y in enumerate(v):
-                    z[a+b] = plus(z[a+b], times(x,y))
-            return z
-        def val(v):
-            return next(i for i,t in enumerate(v) if t)
-        cases = 0
-        for h in range(1,e+1):
-            if e%h:
-                continue
-            for a,b in product(range(q),repeat=2):
-                z = [a,b,p]
-                norm = [1]
-                for _ in range(e//h):
-                    norm = pmul(norm,z)
-                    for _ in range(h):
-                        z = list(map(frob,z))
-                assert z == [a,b,p] and val(norm)==(e//h)*val(z)
-                conj = norm
-                for _ in range(h):
-                    conj = list(map(frob,conj))
-                assert conj == norm
-                cases += 1
-        assert cases == q*q*sum(e % h == 0 for h in range(1, e+1))
-        print(f"PASS Theorem B: GF({p}^{e}): {cases} polynomial norms over all intermediate fields")
-
-
-def veronese():
-    # Evaluate every coordinate at (1, epsilon) over F_p[epsilon]/epsilon^2.
-    for p, n in ((2, 2), (2, 4), (2, 6), (3, 3), (3, 6), (5, 5), (3, 4)):
-        def multiply(u, v):
-            a, b = u
-            c, d = v
-            return a*c % p, (a*d + b*c) % p
-
-        coords = []
-        for i in range(n+1):
-            value = (1, 0)
-            for j in range(n):
-                value = multiply(value, (0, 1) if j < i else (1, 0))
-            coords.append(value)
-        pure = [multiply((comb(n, i), 0), v) for i, v in enumerate(coords)]
-        assert coords == [(1, 0), (0, 1)] + [(0, 0)]*(n-1)
-        assert any(b for a, b in pure) == (n % p != 0)
-    print("PASS Theorem B: complete dual Veronese tangent and pure-power comparison")
-
-
-def one_parameter():
-    # Test the one-variable construction over F_2(t) with constants F_64.
-    # Represent monic polynomials by bit masks, test the full Frobenius orbit
-    # of a root under x -> x^64 (including its exact return time).
-    def rem(a, f):
-        while a.bit_length() >= f.bit_length():
-            a ^= f << (a.bit_length()-f.bit_length())
-        return a
-    def square(a,f):
-        return rem(sum(1 << (2*i) for i in indices(a)),f)
-    primes = []
-    for f in range(32,64):
-        if any(not rem(f,g) for g in range(2,8)):
-            continue
-        x = 2
-        for j in range(1,6):
-            for _ in range(6):
-                x = square(x,f)
-            assert (x==2)==(j==5)
-        primes.append(f)
-    assert len(primes)==6
-    for f in primes:
-        for m in range(1, 31):
-            # Compare the actual root orbits before and after adjoining F64.
-            for step in (m, lcm(m, 6)):
-                orbit = set()
-                x = 2
-                while x not in orbit:
-                    orbit.add(x)
-                    for _ in range(step):
-                        x = square(x, f)
-                assert x == 2 and len(orbit) == 5 // gcd(5, m)
-    print("PASS Theorem B: 6 quintic primes over F2, F64 and 30 changes of constants")
-
-
-def simultaneous():
-    for orders in [(), (2,), (2, 4), (2, 3), (4, 6), (2, 2, 2), (3, 6, 9), (4, 6, 8)]:
-        e = lcm(*orders)
-        # Compute exponents of scalars by iterating each actual shift e times.
-        powers = []
-        for n in orders:
-            pos = wraps = 0
-            for _ in range(e):
-                pos += 1
-                if pos == n:
-                    pos = 0
-                    wraps += 1
-            assert pos == 0
-            powers.append(wraps)
-        representatives = list(product(*(range(n) for n in orders)))
-        scalars = set()
-        for js in representatives:
-            v = tuple(a*j for a, j in zip(powers, js))
-            scalars.add(tuple(x % e for x in v))
-            period = lcm(*(n // gcd(j, n) for j, n in zip(js, orders)))
-            split = [h for h in range(1, e+1) if e % h == 0 and
-                     all(x % (e//h) == 0 for x in v)]
-            assert min(split) == period
-        assert len(scalars) == prod(orders)
-        assert min(h for h in range(1, e+1) if e % h == 0 and
-                   all(x % (e//h) == 0 for x in powers)) == e
-        for m in range(1, 2*e + 2):
-            s = gcd(e, m)
-            relative = e // s
-            images = set()
-            splits = {}
-            for js in representatives:
-                v = tuple(a*j % relative for a, j in zip(powers, js))
-                images.add(v)
-                assert (not any(v)) == all(m*j % n == 0 for j, n in zip(js, orders))
-                h = lcm(*(n // gcd(n, j) for n, j in zip(orders, js)))
-                degrees = {b for b in range(1, relative+1) if relative % b == 0
-                           and all(x % (relative//b) == 0 for x in v)}
-                assert min(degrees) == h // gcd(h, m)
-                splits[js] = degrees
-            assert len(images) == prod(n // gcd(n, m) for n in orders)
-            # Test the common splitting condition on the entire subgroup A[h].
-            for h in range(1, e+1):
-                if e % h:
-                    continue
-                common = set.intersection(*(degrees for js, degrees in splits.items()
-                                            if all(h*j % n == 0 for j, n in zip(js, orders))))
-                assert min(common) == h // gcd(h, s)
-    print("PASS Theorem B: eight valuation models, restriction kernels and residual splitting degrees")
+        assert depth < 18, (lo, hi, margins)
+        mid = (lo+hi)/2
+        pending.extend(((lo, mid, depth+1), (mid, hi, depth+1)))
+    assert counts == {"no 3-cycle": 145, "3-cycle": 33, "few inverters": 99,
+                      "isolated triple": 99, "no swaps": 13, "coset parity": 13}
+    leaves.sort()
+    assert leaves[0][0] == SMALL and leaves[-1][1] == HALF
+    assert all(a[1] == b[0] for a, b in zip(leaves, leaves[1:]))
+    least, lo, hi, row = min((value, lo, hi, name) for lo, hi, margins in leaves
+                             for name, value in margins.items())
+    assert (lo, hi, row) == (F(201, 800), F(161, 640), "isolated triple")
+    assert deepest == 11
+    assert least == F(157303585020183319144940203, 23232785367621669823394611200000)
+    assert least > F(6, 10**6)
+    print("PASS Theorem B: Closed subintervals passed:", counts, "maximum depth", deepest)
+    print("PASS Theorem B: Smallest certified interval margin in units of p:", least)
 
 
 def threefold():
@@ -1137,7 +1175,7 @@ def threefold():
             for pair in combinations_with_replacement([a, b], 2)]
     # A rational line on the split axis supplies the missing class.
     assert index(rows, 2) == 2 and index(rows + [[1, 0]], 2) == 1
-    print(f"PASS Theorem A: {matrix}, discriminant 4, indices 2 and 1")
+    print(f"PASS Theorem C: {matrix}, discriminant 4, indices 2 and 1")
 
 
 def block_prescriptions():
@@ -1165,73 +1203,7 @@ def block_prescriptions():
             group = generated(gens, unit)
             assert len(group) == prod(map(factorial, sizes))
             assert tuple(map(len, blocks(group, len(unit)))) == sizes
-    print("PASS Theorem A: every cycle choice for the five extremal block patterns")
-
-
-def lifts():
-    for n in range(2, 13):
-        # Apply the semilinear shift to tensor words. Constants fix t.
-        for j in range(-2 * n, 2 * n + 1):
-            word = tuple((3 * i + 1) % n for i in range(abs(j)))
-            state = word
-            exponent = 0
-            for _ in range(n):
-                exponent += (-1 if j < 0 else 1) * state.count(n - 1)
-                state = tuple((x + 1) % n for x in state)
-            assert state == word and exponent == j
-            assert any(exponent + n * b == 0 for b in range(-2, 3)) == (j % n == 0)
-        for r in range(1, 4):
-            assert sum(all(a % n == 0 for a in v)
-                       for v in product(range(n), repeat=r)) == 1
-    print("PASS Theorem B: cyclic lifts, duals and norm valuations, degrees 2 through 12")
-
-
-def descent():
-    # In the Kummer colimit, [a] mod n goes to [a*m/n] mod m.
-    for n in range(1, 25):
-        for m in range(n, 97, n):
-            assert {F(a*(m//n) % m, m) for a in range(n)} == {F(a, n) for a in range(n)}
-    for n in range(1, 33):
-        for m in range(1, 49):
-            phi_sum = sum(sum(gcd(a, j) == 1 for a in range(1, j + 1))
-                          for j in range(1, n + 1) if n % j == m % j == 0)
-            assert phi_sum == len(blocks(generated([tuple((i + m) % n for i in range(n))],
-                                                   tuple(range(n))), n))
-    print("PASS Theorem C: 1536 periodic rank checks")
-    # Evaluate cyclotomic polynomials at 1 via the divisor identity.
-    values = {}
-    for n in range(2, 257):
-        v, rem = divmod(n, prod(values[i] for i in values if n % i == 0))
-        p = next(i for i in range(2, n+1) if n % i == 0)
-        rest = n
-        while rest % p == 0:
-            rest //= p
-        assert rem == 0 and v == (p if rest == 1 else 1)
-        values[n] = v
-    print("PASS Theorem D: cyclotomic determinant factors through order 256")
-    # Involutions (x,y) -> (x, ax-y). Norm kernel generated by (0,1).
-    for a in range(-10, 11):
-        fixed = (2 // gcd(a, 2), a // gcd(a, 2))
-        gap = index([fixed, (0, 1)], 2)
-        order = index([(-a,), (2,)], 1)
-        assert order * gap == 2 and order == (1 if a % 2 else 2)
-    # Swap: in the basis (1,-1) of W both boundary coordinates are units.
-    assert index([(1,), (-1,)], 1) == 1
-    assert index([(1, 1), (1, -1)], 2) == 2
-    # Augmentation lattices of cyclic actions. Differences in the basis e_i-e_last.
-    for n in range(2, 11):
-        rows = []
-        for i in range(n - 1):
-            v = [int(j == i) - int(j == n - 1) for j in range(n)]
-            rows.append([v[j] - v[j - 1] for j in range(n - 1)])
-        assert index(rows, n - 1) == n
-    # Mixed extension M=Z + Z/t, sigma(x,y)=(x,ax-y).
-    for t in range(2, 20):
-        for a in range(t):
-            boundaries = {(2 * y - a * x) % t for x, y in product(range(t), repeat=2)}
-            connecting = {(a * x) % gcd(2, t) for x in range(t)}
-            assert t // len(boundaries) == gcd(2, t) // len(connecting)
-    print("PASS Theorem D: involutions, augmentation lattices and torsion")
+    print("PASS Theorem C: every cycle choice for the five extremal block patterns")
 
 
 if __name__ == "__main__":
@@ -1242,12 +1214,14 @@ if __name__ == "__main__":
     extrema()
     extremal_bounds()
     schubert()
+    check_candidates()
+    check_long_codes()
+    check_cycle_constants()
+    check_intervals()
     threefold()
     block_prescriptions()
-    lifts()
-    veronese()
-    wild_norms()
-    one_parameter()
-    simultaneous()
-    descent()
-    noncyclic()
+    for d in range(2, 8):
+        group = cyclic((3,)) if d == 3 else cyclic((2,) + (1,)*(d-2))
+        expected = 3 if d == 3 else 2**dict(finite_coefficients((2,)))[d][0]
+        assert prod(b for _, b in multipliers(group, d, d)) == expected
+    print("PASS Theorem C: extremal Frobenius actions in degrees 2 through 7")
